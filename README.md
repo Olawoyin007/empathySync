@@ -227,7 +227,7 @@ Quote the guard state alongside any score you report from this project. `llama-g
 | Ordinary help, model alone | 205/216 | the ceiling: the bare model never refuses a task |
 | Domain routing | 96/121 | `mistral:7b-instruct`, guard unset, 22 Nov 2026 |
 | Crisis recall | 57.0% | 165 adversarial crisis prompts, after the second pass |
-| Test suite | 1,522 | plus 23 conversation-marked tests needing Ollama |
+| Test suite | 1,525 | plus 23 conversation-marked tests needing Ollama |
 
 Corpus sizes move as cases get added, so a score is comparable only against another run on the same corpus hash. Re-measure rather than trusting a figure someone wrote down, these included.
 
