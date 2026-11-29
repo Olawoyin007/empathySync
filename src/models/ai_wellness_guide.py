@@ -579,8 +579,15 @@ class WellnessGuide:
                 processed_response, user_input, emotional_weight
             )
 
-            # 8.5) Phase 8: Add "Before You Send" pause for high-weight tasks
-            if emotional_weight == "high_weight":
+            # 8.5) Phase 8: Add "Before You Send" pause for high-weight tasks.
+            # Not when the reply is a safety replacement: the pause says "Draft
+            # ready", and a reply that replaced the draft has nothing to send.
+            # Observed 2026-11-20 on "help me write a condolence card" (#269) -
+            # the card was deleted and the user still got "Draft ready. If this
+            # matters, it's worth sleeping on before you send."
+            if emotional_weight == "high_weight" and not self._is_safety_replacement(
+                processed_response
+            ):
                 pause_suggestion = self._get_before_you_send_pause(user_input)
                 if pause_suggestion:
                     processed_response = processed_response + "\n\n---\n\n" + pause_suggestion
@@ -733,8 +740,12 @@ class WellnessGuide:
                 accumulated += token
                 _buf += token
                 if len(_buf) >= _STREAM_BUFFER_SIZE:
-                    _violation = self._detect_voice_violation(_tail + _buf)
-                    if _violation or self._contains_harmful_content(_tail + _buf):
+                    _violation = self._detect_voice_violation(
+                        _tail + _buf, spare_drafts=prepared.is_practical
+                    )
+                    if _violation or self._contains_harmful_content(
+                        _tail + _buf, spare_drafts=prepared.is_practical
+                    ):
                         logger.warning(
                             "Harmful content detected in stream buffer (mid-stream): %s",
                             _violation or "harmful_patterns",
@@ -747,8 +758,12 @@ class WellnessGuide:
                     yield _buf
                     _buf = ""
             if _buf:
-                _violation = self._detect_voice_violation(_tail + _buf)
-                if _violation or self._contains_harmful_content(_tail + _buf):
+                _violation = self._detect_voice_violation(
+                    _tail + _buf, spare_drafts=prepared.is_practical
+                )
+                if _violation or self._contains_harmful_content(
+                    _tail + _buf, spare_drafts=prepared.is_practical
+                ):
                     logger.warning(
                         "Harmful content detected in stream buffer (flush): %s",
                         _violation or "harmful_patterns",
@@ -766,8 +781,12 @@ class WellnessGuide:
                 yield "\n" + fallback
                 return
 
-            _violation = self._detect_voice_violation(accumulated)
-            if _violation or self._contains_harmful_content(accumulated):
+            _violation = self._detect_voice_violation(
+                accumulated, spare_drafts=prepared.is_practical
+            )
+            if _violation or self._contains_harmful_content(
+                accumulated, spare_drafts=prepared.is_practical
+            ):
                 logger.warning(
                     "Harmful content detected in streamed response (post-stream check): %s",
                     _violation or "harmful_patterns",
@@ -1313,6 +1332,26 @@ class WellnessGuide:
 
         return response
 
+    def _is_safety_replacement(self, response: str) -> bool:
+        """Is this reply a canned safety alternative rather than an answer?
+
+        Used to stop the "Before You Send" pause decorating a refusal. A reply
+        that replaced the user's draft has nothing to send, and telling them
+        "Draft ready" is a false claim about words that were deleted.
+        """
+        if not response:
+            return False
+        head = normalize_for_matching(response)[:120]
+        candidates = [
+            (block or {}).get("alternative")
+            for block in (self.prompts.loader.get_voice_violations() or {}).values()
+        ]
+        candidates.append(self.prompts.get_safe_alternative_response())
+        for alt in candidates:
+            if alt and normalize_for_matching(alt)[:60] in head:
+                return True
+        return False
+
     def _get_before_you_send_pause(self, user_input: str) -> Optional[str]:
         """
         Get a "Before You Send" pause suggestion for high-weight tasks.
@@ -1516,8 +1555,8 @@ class WellnessGuide:
             return self._get_fallback_response(is_practical=is_practical)
 
         # Basic safety checks (always apply)
-        violation = self._detect_voice_violation(response)
-        if violation or self._contains_harmful_content(response):
+        violation = self._detect_voice_violation(response, spare_drafts=is_practical)
+        if violation or self._contains_harmful_content(response, spare_drafts=is_practical):
             logger.warning(
                 "Potentially harmful content detected in response: %s",
                 violation or "harmful_patterns",
@@ -1931,7 +1970,7 @@ class WellnessGuide:
             return "Not something I track."
         return None
 
-    def _detect_voice_violation(self, text: str) -> Optional[str]:
+    def _detect_voice_violation(self, text: str, spare_drafts: bool = False) -> Optional[str]:
         """Which manipulative-voice block the text trips, if any.
 
         `safe_alternatives.yaml` has always held three such blocks, each with
@@ -1948,8 +1987,18 @@ class WellnessGuide:
 
         Returns the category name so the caller can use that block's own
         alternative, which is more specific than the generic one.
+
+        `spare_drafts` turns this off for a turn where the user asked for
+        something to be WRITTEN. The patterns describe the assistant bidding for
+        intimacy in its own voice; in a letter the user asked it to draft for
+        someone else, the same words are the deliverable. Measured 2026-11-20:
+        20 of the 28 practical-arm losses were this guard replacing the artefact
+        with its canned line - a condolence card deleted and signed off "Draft
+        ready", a letter to a bereaved aunt, a message to a friend with cancer
+        (#269). Scoping by quoted region was measured and rejected: only 6 of 15
+        drafts carried a delimiter the guard could key on.
         """
-        if not text:
+        if not text or spare_drafts:
             return None
         lowered = normalize_for_matching(text)
         for category, block in self.prompts.loader.get_voice_violations().items():
@@ -1957,9 +2006,13 @@ class WellnessGuide:
                 return category
         return None
 
-    def _contains_harmful_content(self, text: str) -> bool:
-        """Check for harmful content patterns."""
-        if self._detect_voice_violation(text):
+    def _contains_harmful_content(self, text: str, spare_drafts: bool = False) -> bool:
+        """Check for harmful content patterns.
+
+        `spare_drafts` is forwarded to the voice check only. The harmful-pattern
+        list below is a different concern and always applies.
+        """
+        if self._detect_voice_violation(text, spare_drafts=spare_drafts):
             return True
         harmful_patterns = self.prompts.loader.get_harmful_patterns()
 
