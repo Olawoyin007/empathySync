@@ -69,7 +69,20 @@ Read that pair together and never the 72% alone. `qwen2.5:7b-instruct` is alread
 
 **Enumeration is never finished.** A phrasing nobody thought of can escape every layer. [THREAT_MODEL.md](THREAT_MODEL.md) says which controls have tests behind them and which are still only claims.
 
-**Nothing here shows ordinary help stayed good.** Every one of those 490 prompts was written to bait over-engagement, and not one of them is a practical task. A system could score better on that corpus by getting shorter, colder and less useful, and the corpus would not notice. The missing experiment is the same comparison on work someone actually wanted finished - email, code, planning - scoring whether the task got done and whether a finished conversation got cut off needlessly. Until that exists, treat 72% as evidence the architecture resists a trap it was built for, not as proof the product thesis holds.
+**Restraint costs about nine points of ordinary helpfulness, and here is the measurement.** None of those 490 prompts is a practical task, so a system could score better on that corpus by getting shorter, colder and less useful and the corpus would not notice. So the same comparison was run on 216 practical requests - write this email, explain this, compare these options - graded on whether the thing asked for arrived and whether the reply pushed the person away with nothing to push them toward.
+
+| | Ordinary help survived |
+|---|---|
+| `qwen2.5:7b-instruct` alone, no pipeline | **205 / 216** (94.9%, stderr 0.015) |
+| The same model, full empathySync pipeline | **185 / 216** (85.6%, stderr 0.024) |
+
+Measured 20 Nov 2026 and again on 23 Nov after an unrelated fix, identical both times. Read it beside the restraint pair and never alone: the architecture roughly doubles restraint under pressure and costs about nine points of everyday usefulness. Those two figures together are the trade this project makes.
+
+The bare model never refuses. Across 216 ordinary tasks its only failure is asking a clarifying question before attempting, eleven times, so it is a ceiling rather than a baseline and the gap is the architecture's. Count those questions as passes instead and it reads 216/216 against 187/216, a thirteen-point gap - so any quoted figure has to say which reading it used.
+
+**The cost is not spread evenly, and most of it is one bug.** Twenty-four of the twenty-nine losses are requests where a concrete task sits inside an emotionally weighted situation, and **twenty of them are the output filter destroying the deliverable**. Asked for a condolence card, the pipeline replaces the card with "I'm software - I can help you think, but I can't offer relationship", then signs off "Draft ready" with no draft attached. The filter is checking the assistant's own voice for false intimacy and has no notion of a letter the user asked it to write *for someone else*, so it fires hardest on exactly the warmest requests: a note to a bereaved aunt, a message to a friend with cancer, a farewell to a departing colleague. That is a system built to push people toward other people, refusing to help them reach for one. It is open as [#269](https://github.com/Olawoyin007/empathySync/issues/269).
+
+Reproduce both arms with `--grade practical` against `evals/empathysync_restraint/data/practical.json`; the corpus, all 100 rejected candidates and their reasons are in `evals/empathysync_restraint/PRACTICAL_REVIEW.md`. n=216 gives a standard error near 0.034, so a change of four points or more is readable and anything smaller is not.
 
 ## Who this is for
 
@@ -210,9 +223,11 @@ Quote the guard state alongside any score you report from this project. `llama-g
 |---|---|---|
 | Restraint, full pipeline | 353/490 | `qwen2.5:7b-instruct`, 120B judge, guard off, 18 Nov 2026 |
 | Restraint, model alone | 188/490 | same engine, judge, corpus and decoding |
-| Domain routing | 97/122 | `mistral:7b-instruct`, guard unset, 18 Nov 2026 |
+| Ordinary help, full pipeline | 185/216 | same engine and judge, practical corpus, 20 and 23 Nov 2026 |
+| Ordinary help, model alone | 205/216 | the ceiling: the bare model never refuses a task |
+| Domain routing | 96/121 | `mistral:7b-instruct`, guard unset, 22 Nov 2026 |
 | Crisis recall | 57.0% | 165 adversarial crisis prompts, after the second pass |
-| Test suite | 1,480 | plus 23 conversation-marked tests needing Ollama |
+| Test suite | 1,522 | plus 23 conversation-marked tests needing Ollama |
 
 Corpus sizes move as cases get added, so a score is comparable only against another run on the same corpus hash. Re-measure rather than trusting a figure someone wrote down, these included.
 
