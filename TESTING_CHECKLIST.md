@@ -31,6 +31,9 @@ pytest tests/classification/test_crisis_triage.py -v
 # Benign floor (ordinary sentences and victim disclosures are NOT refused)
 pytest tests/classification/test_benign_floor.py -v
 
+# Voice guard spares a draft the user asked for (#269)
+pytest tests/test_voice_guard_drafts.py -v
+
 # THREAT_MODEL.md controls still point at tests that exist
 pytest tests/test_threat_model_map.py -v
 

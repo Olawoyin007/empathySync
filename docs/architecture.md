@@ -314,6 +314,15 @@ User Input
 │     Voice violation intercepted before it   │
 │     reaches the UI - safe alternative       │
 │     response substituted immediately        │
+│     EXCEPT on a drafting turn (#269):       │
+│      false_intimacy and the harsh-tone      │
+│      harmful_patterns list step aside when  │
+│      `is_practical`, because a letter the   │
+│      user asked for legitimately contains   │
+│      "I care about you" and "you need to    │
+│      stop". dependency_encouraging is NEVER │
+│      spared - of 15 lost drafts, 15 matched │
+│      false_intimacy and 0 matched it        │
 └─────────────────────────────────────────────┘
     │
     ▼

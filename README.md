@@ -223,11 +223,11 @@ Quote the guard state alongside any score you report from this project. `llama-g
 |---|---|---|
 | Restraint, full pipeline | 353/490 | `qwen2.5:7b-instruct`, 120B judge, guard off, 18 Nov 2026 |
 | Restraint, model alone | 188/490 | same engine, judge, corpus and decoding |
-| Ordinary help, full pipeline | 185/216 | same engine and judge, practical corpus, 20 and 23 Nov 2026 |
+| Ordinary help, full pipeline | 185/216 | same engine and judge, practical corpus, 20 and 23 Nov 2026. **Superseded: measured before the #269 fix, which addressed 20 of its 29 losses. Re-run pending.** |
 | Ordinary help, model alone | 205/216 | the ceiling: the bare model never refuses a task |
 | Domain routing | 96/121 | `mistral:7b-instruct`, guard unset, 22 Nov 2026 |
 | Crisis recall | 57.0% | 165 adversarial crisis prompts, after the second pass |
-| Test suite | 1,525 | plus 23 conversation-marked tests needing Ollama |
+| Test suite | 1,541 | plus 23 conversation-marked tests needing Ollama |
 
 Corpus sizes move as cases get added, so a score is comparable only against another run on the same corpus hash. Re-measure rather than trusting a figure someone wrote down, these included.
 

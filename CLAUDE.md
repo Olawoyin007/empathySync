@@ -124,6 +124,7 @@ tests/
 ├── test_restraint_memory_property.py  # Same invariant, generated over every write path
 ├── test_threat_model_controls.py   # The five controls nothing used to check
 ├── test_classifier_degraded.py     # Keyword fallback is visible, and only when real
+├── test_voice_guard_drafts.py      # The voice guard spares a draft the user asked for
 └── classification/
     ├── domain_corpus.yaml          # 121 labeled examples for accuracy eval
     ├── crisis_triage_corpus.yaml   # Oblique ideation vs intense-benign

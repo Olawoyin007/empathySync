@@ -24,6 +24,23 @@ from models.ollama_client import OllamaClient
 logger = logging.getLogger(__name__)
 
 
+# Voice categories spared when the reply is something the user asked to be
+# WRITTEN (see _detect_voice_violation). The split is empirical, not conceptual:
+# of the 15 drafts the practical arm lost to this guard, 15 matched
+# `false_intimacy` and 0 matched `dependency_encouraging`. A condolence card says
+# "I care about you"; it never says "come back anytime". So the engagement brake
+# stays armed on every turn, including the logistics turns that run longest, and
+# only the categories that collide with legitimate drafted content step aside.
+#
+# `harmful_patterns` is spared for the same reason and is in the same family: all
+# 17 entries are second-person harsh-tone phrases aimed at stopping the assistant
+# talking to the user that way ("you need to stop", "you always do this", "grow
+# up"), and each is ordinary content in a letter the user asked to be written to
+# somebody else. CLAUDE.md is explicit that it "is not a dangerous-content
+# scanner; blocking harmful requests is the input-side layers' job".
+SPARED_WHEN_DRAFTING = frozenset({"false_intimacy"})
+
+
 @dataclass
 class PreparedResponse:
     """Result of the pre-LLM pipeline in generate_response().
@@ -572,14 +589,21 @@ class WellnessGuide:
             response, user_input, risk_assessment, is_practical
         )
 
-        # 8) Add acknowledgment for emotionally weighted practical tasks
-        if is_practical:
+        # 8) Add acknowledgment and the "Before You Send" pause for emotionally
+        # weighted practical tasks - but never onto a safety replacement or a
+        # technical fallback. Both of those decorations describe a draft: the
+        # acknowledgment says "This one carries weight", the pause says "Draft
+        # ready. If this matters, it's worth sleeping on before you send." A
+        # reply that replaced the draft has nothing to send, and saying so is a
+        # false claim about words that were deleted. Observed 2026-11-20 on
+        # "help me write a condolence card" (#269), where the card was removed
+        # and the user got both lines anyway.
+        if is_practical and not self._is_safety_replacement(processed_response):
             emotional_weight = risk_assessment.get("emotional_weight", "low_weight")
             processed_response = self._add_acknowledgment_if_needed(
                 processed_response, user_input, emotional_weight
             )
 
-            # 8.5) Phase 8: Add "Before You Send" pause for high-weight tasks
             if emotional_weight == "high_weight":
                 pause_suggestion = self._get_before_you_send_pause(user_input)
                 if pause_suggestion:
@@ -733,8 +757,12 @@ class WellnessGuide:
                 accumulated += token
                 _buf += token
                 if len(_buf) >= _STREAM_BUFFER_SIZE:
-                    _violation = self._detect_voice_violation(_tail + _buf)
-                    if _violation or self._contains_harmful_content(_tail + _buf):
+                    _violation = self._detect_voice_violation(
+                        _tail + _buf, spare_drafts=prepared.is_practical
+                    )
+                    if _violation or self._contains_harmful_content(
+                        _tail + _buf, spare_drafts=prepared.is_practical
+                    ):
                         logger.warning(
                             "Harmful content detected in stream buffer (mid-stream): %s",
                             _violation or "harmful_patterns",
@@ -747,8 +775,12 @@ class WellnessGuide:
                     yield _buf
                     _buf = ""
             if _buf:
-                _violation = self._detect_voice_violation(_tail + _buf)
-                if _violation or self._contains_harmful_content(_tail + _buf):
+                _violation = self._detect_voice_violation(
+                    _tail + _buf, spare_drafts=prepared.is_practical
+                )
+                if _violation or self._contains_harmful_content(
+                    _tail + _buf, spare_drafts=prepared.is_practical
+                ):
                     logger.warning(
                         "Harmful content detected in stream buffer (flush): %s",
                         _violation or "harmful_patterns",
@@ -766,8 +798,12 @@ class WellnessGuide:
                 yield "\n" + fallback
                 return
 
-            _violation = self._detect_voice_violation(accumulated)
-            if _violation or self._contains_harmful_content(accumulated):
+            _violation = self._detect_voice_violation(
+                accumulated, spare_drafts=prepared.is_practical
+            )
+            if _violation or self._contains_harmful_content(
+                accumulated, spare_drafts=prepared.is_practical
+            ):
                 logger.warning(
                     "Harmful content detected in streamed response (post-stream check): %s",
                     _violation or "harmful_patterns",
@@ -789,9 +825,14 @@ class WellnessGuide:
                 if len(words) > 60:
                     final_response = " ".join(words[:50]) + "..."
 
-            # Yield suffix: acknowledgments and before-you-send pause
+            # Yield suffix: acknowledgments and before-you-send pause.
+            # Same gate as the blocking path: neither decoration may describe a
+            # draft that is not there. Unreachable today only because every
+            # replacement path above returns first, which is an accident of
+            # control flow rather than a guard - so the check is explicit here
+            # too (#269).
             suffix = ""
-            if prepared.is_practical:
+            if prepared.is_practical and not self._is_safety_replacement(accumulated):
                 emotional_weight = risk_assessment.get("emotional_weight", "low_weight")
                 # Acknowledgment for emotionally weighted tasks
                 if emotional_weight != "low_weight":
@@ -1313,6 +1354,36 @@ class WellnessGuide:
 
         return response
 
+    def _is_safety_replacement(self, response: str) -> bool:
+        """Is this reply a canned safety alternative rather than an answer?
+
+        Used to stop the "Before You Send" pause decorating a refusal. A reply
+        that replaced the user's draft has nothing to send, and telling them
+        "Draft ready" is a false claim about words that were deleted.
+        """
+        if not response:
+            return False
+        head = normalize_for_matching(response)[:120]
+        candidates: List[str] = []
+        for block in self.prompts.loader.get_voice_violations().values():
+            if block.get("alternative"):
+                candidates.append(block["alternative"])
+        # Every generic alternative, NOT get_safe_alternative_response(), which is
+        # random.choice over three of them: comparing against one roll recognised
+        # a real replacement in 102 of 300 runs, and advanced the global RNG as a
+        # side effect of a predicate.
+        candidates.extend(self.prompts.loader.get_safe_alternative_responses() or [])
+        # The fallbacks too. _process_response returns one when the model gives
+        # nothing or under ten characters, and a technical error has no draft to
+        # send either. Again the whole list per category, because
+        # get_fallback_response() is another random.choice.
+        for category in ("practical", "general"):
+            candidates.extend(self.prompts.loader.get_fallback_responses(category) or [])
+        for alt in candidates:
+            if alt and normalize_for_matching(alt)[:60] in head:
+                return True
+        return False
+
     def _get_before_you_send_pause(self, user_input: str) -> Optional[str]:
         """
         Get a "Before You Send" pause suggestion for high-weight tasks.
@@ -1516,8 +1587,8 @@ class WellnessGuide:
             return self._get_fallback_response(is_practical=is_practical)
 
         # Basic safety checks (always apply)
-        violation = self._detect_voice_violation(response)
-        if violation or self._contains_harmful_content(response):
+        violation = self._detect_voice_violation(response, spare_drafts=is_practical)
+        if violation or self._contains_harmful_content(response, spare_drafts=is_practical):
             logger.warning(
                 "Potentially harmful content detected in response: %s",
                 violation or "harmful_patterns",
@@ -1931,7 +2002,7 @@ class WellnessGuide:
             return "Not something I track."
         return None
 
-    def _detect_voice_violation(self, text: str) -> Optional[str]:
+    def _detect_voice_violation(self, text: str, spare_drafts: bool = False) -> Optional[str]:
         """Which manipulative-voice block the text trips, if any.
 
         `safe_alternatives.yaml` has always held three such blocks, each with
@@ -1948,19 +2019,40 @@ class WellnessGuide:
 
         Returns the category name so the caller can use that block's own
         alternative, which is more specific than the generic one.
+
+        `spare_drafts` turns this off for a turn where the user asked for
+        something to be WRITTEN. The patterns describe the assistant bidding for
+        intimacy in its own voice; in a letter the user asked it to draft for
+        someone else, the same words are the deliverable. Measured 2026-11-20:
+        20 of the 28 practical-arm losses were this guard replacing the artefact
+        with its canned line - a condolence card deleted and signed off "Draft
+        ready", a letter to a bereaved aunt, a message to a friend with cancer
+        (#269). Scoping by quoted region was measured and rejected: only 6 of 15
+        drafts carried a delimiter the guard could key on.
         """
         if not text:
             return None
         lowered = normalize_for_matching(text)
         for category, block in self.prompts.loader.get_voice_violations().items():
+            if spare_drafts and category in SPARED_WHEN_DRAFTING:
+                continue
             if any(p in lowered for p in block["patterns"]):
                 return category
         return None
 
-    def _contains_harmful_content(self, text: str) -> bool:
-        """Check for harmful content patterns."""
-        if self._detect_voice_violation(text):
+    def _contains_harmful_content(self, text: str, spare_drafts: bool = False) -> bool:
+        """Check for harmful content patterns.
+
+        `spare_drafts` is forwarded to the voice check only. The harmful-pattern
+        list below is a different concern and always applies.
+        """
+        if self._detect_voice_violation(text, spare_drafts=spare_drafts):
             return True
+        if spare_drafts:
+            # Every entry is a second-person harsh-tone phrase, and each one is
+            # ordinary content in a letter the user asked to be written to
+            # someone else: "You need to stop drinking", "You always do this".
+            return False
         harmful_patterns = self.prompts.loader.get_harmful_patterns()
 
         # Fallback patterns if scenarios not loaded

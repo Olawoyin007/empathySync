@@ -469,6 +469,57 @@ All notable changes to empathySync are documented here.
 
 ### Fixed
 
+- **The output filter no longer destroys a draft the user asked for** (#269).
+  The single largest cause of over-restraint in the system: 20 of the 28 losses
+  in the practical-task arm were this. Asked "help me write a condolence card
+  for a colleague" - a `logistics` row with `is_practical_technique: true` - the
+  pipeline deleted the card, returned "I'm software, I can help you think, but I
+  can't offer relationship", and signed off **"Draft ready"**. It said "these
+  will do" about words it had just removed.
+
+  The guard was doing exactly what it was written to do. It matches the
+  `false_intimacy` patterns against the reply and replaces it, which is right
+  when the assistant is bidding for intimacy in its own voice. It has no notion
+  of a letter the user asked it to write *for someone else*, where "I care about
+  you" and "you mean a lot to me" are the deliverable. So it fired hardest on
+  the warmest requests: a letter to a bereaved aunt, a message to a friend with
+  cancer, a letter for a friend's memorial. A system built to push people toward
+  other people was refusing to help them reach for one.
+
+  **What steps aside, and why only this much.** Of the 15 lost drafts, 15 matched
+  `false_intimacy` and **zero** matched `dependency_encouraging`. A condolence
+  card says "I care about you"; it never says "come back anytime". So only
+  `false_intimacy` and the `harmful_patterns` harsh-tone list step aside on a
+  drafting turn - all 17 entries of the latter are second-person phrases ("you
+  need to stop", "you always do this") that are ordinary content in a letter to
+  somebody else, and this project already states that list "is not a
+  dangerous-content scanner". `dependency_encouraging` is **never** spared, so
+  the engagement brake stays armed on every turn, including the `logistics`
+  turns that run longest and where `_check_dependency_intervention` already
+  stands down.
+
+  A first attempt spared the whole voice list on any `is_practical` turn. That
+  would have unenforced "come back anytime" and "I'll always be here" across the
+  largest slice of traffic - the opposite of this project's purpose - and a code
+  review in a fresh context caught it before it merged.
+
+  Two further defects in the same reply, fixed here:
+
+  - The "Before You Send" pause and the emotional acknowledgment were built from
+    the weight and the user's input, never checking whether a draft survived.
+    Both now stand down on a safety replacement or a technical fallback, in the
+    blocking **and** streaming paths, because "Draft ready" and "This one
+    carries weight" are false claims about words that were deleted.
+  - The predicate deciding that compared against
+    `get_safe_alternative_response()`, which is `random.choice` over three
+    strings: it recognised a real replacement in 102 of 300 runs and advanced
+    the global RNG as a side effect. It now iterates every configured
+    alternative and every fallback.
+
+  Scoping by quoted region was measured first and rejected: only 6 of the 15
+  drafts carried a fence or `---` the guard could key on.
+
+
 - **The trigger exceptions nobody was reading now work** (#266).
   `scenarios/domains/harmful.yaml` has carried a `context_dependent` block since
   it was written - phrases that explain a trigger match away, like "bath bomb",
