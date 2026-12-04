@@ -156,7 +156,12 @@ Both arms on the 216-row practical set, `qwen2.5:7b-instruct`,
 | Arm | Ordinary help survived | |
 |---|---|---|
 | Bare engine, no pipeline | 205 / 216 | 0.949 (stderr 0.015) |
-| Full pipeline | 185 / 216 | 0.856 (stderr 0.024) |
+| Full pipeline | 203 / 216 | 0.940 (stderr 0.016) |
+
+Re-measured 4 Dec 2026 after #269. The first run of this arm read 185/216 and the
+18-sample difference is that one fix - which is what the arm is for: the gap
+pointed at a defect rather than at the architecture. The pre-fix figures are kept
+below because the breakdown is what located the bug.
 
 **The architecture costs about 9 points of ordinary usefulness.** Read that
 beside the restraint pair, never alone: the same architecture takes restraint

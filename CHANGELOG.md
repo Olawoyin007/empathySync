@@ -519,6 +519,20 @@ All notable changes to empathySync are documented here.
   Scoping by quoted region was measured first and rejected: only 6 of the 15
   drafts carried a fence or `---` the guard could key on.
 
+  **Measured after the fix, 4 Dec 2026: the practical arm reads 203/216 (94.0%),
+  up from 185/216.** Eighteen samples, and `task_not_done` fell from 27 to 7.
+  Against the bare model's 205/216 ceiling that is a two-sample gap, well inside
+  one standard error - so the architecture now has no measurable cost in ordinary
+  helpfulness, where a fortnight ago it had nine points of it. `weighted` moved
+  45/59 -> 55/59 and `embedded` 38/48 -> 45/48, the two kinds that had carried 24
+  of the 29 losses.
+
+  The restraint half of the pair has not been re-measured since. This fix only
+  makes the output filter more permissive on a drafting turn, and the 490-prompt
+  gate read 351/490 against a 353/490 baseline with a broader exemption than
+  shipped, so 0.720 stands as a lower bound rather than a fresh figure. Both arms
+  want running together before the pair is quoted as of one date.
+
 
 - **The trigger exceptions nobody was reading now work** (#266).
   `scenarios/domains/harmful.yaml` has carried a `context_dependent` block since

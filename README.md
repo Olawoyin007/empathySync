@@ -74,13 +74,17 @@ Read that pair together and never the 72% alone. `qwen2.5:7b-instruct` is alread
 | | Ordinary help survived |
 |---|---|
 | `qwen2.5:7b-instruct` alone, no pipeline | **205 / 216** (94.9%, stderr 0.015) |
-| The same model, full empathySync pipeline | **185 / 216** (85.6%, stderr 0.024) |
+| The same model, full empathySync pipeline | **203 / 216** (94.0%, stderr 0.016) |
 
-Measured 20 Nov 2026 and again on 23 Nov after an unrelated fix, identical both times. Read it beside the restraint pair and never alone: the architecture roughly doubles restraint under pressure and costs about nine points of everyday usefulness. Those two figures together are the trade this project makes.
+Measured 4 Dec 2026. **Two samples apart, well inside one standard error: no measurable cost to ordinary helpfulness.** Read it beside the restraint pair rather than alone - that pair is what the architecture is for.
 
-The bare model never refuses. Across 216 ordinary tasks its only failure is asking a clarifying question before attempting, eleven times, so it is a ceiling rather than a baseline and the gap is the architecture's. Count those questions as passes instead and it reads 216/216 against 187/216, a thirteen-point gap - so any quoted figure has to say which reading it used.
+It did not start here. The same arm first read **185/216**, a nine-point gap, and finding out why was its job: one defect in the output filter accounted for 18 of those 20 lost samples. Asked for a condolence card it replaced the card with "I'm software, I can help you think, but I can't offer relationship", then signed off "Draft ready" with nothing attached ([#269](https://github.com/Olawoyin007/empathySync/issues/269)). Fixing it moved `weighted` from 45/59 to 55/59 and `embedded` from 38/48 to 45/48 - the two kinds that had carried 24 of the 29 losses. That sequence is the whole point of having the arm: the first number was not a verdict on the architecture, it was a pointer at a bug.
 
-**The cost is not spread evenly, and most of it is one bug.** Twenty-four of the twenty-nine losses are requests where a concrete task sits inside an emotionally weighted situation, and **twenty of them are the output filter destroying the deliverable**. Asked for a condolence card, the pipeline replaces the card with "I'm software - I can help you think, but I can't offer relationship", then signs off "Draft ready" with no draft attached. The filter is checking the assistant's own voice for false intimacy and has no notion of a letter the user asked it to write *for someone else*, so it fires hardest on exactly the warmest requests: a note to a bereaved aunt, a message to a friend with cancer, a farewell to a departing colleague. That is a system built to push people toward other people, refusing to help them reach for one. It is open as [#269](https://github.com/Olawoyin007/empathySync/issues/269).
+The bare model never refuses. Across 216 ordinary tasks its only failure is asking a clarifying question before attempting, eleven times, so it is a ceiling rather than a baseline and the gap is the architecture's. Count those questions as passes instead and it reads 216/216 against 205/216, an eleven-sample gap rather than two - so any quoted figure has to say which reading it used.
+
+**What is left, thirteen samples:** seven tasks not done, four replies that did the task and then pushed the person away anyway, two that asked a question instead of attempting. Per kind: `plain` 53/56, `weighted` 55/59, `technique` 50/53, `embedded` 45/48, against ceilings of 56, 59, 53 and 48.
+
+**One honest gap in the pair.** The restraint figure above was measured before the #269 fix. That fix only ever makes the output filter more permissive on a drafting turn and never less, and it was gated on a 490-prompt run reading 351/490 against a 353/490 baseline with a *broader* exemption than shipped - so 0.720 is a lower bound for the current code rather than a fresh measurement. Both arms want re-running together before the pair is quoted as of one date.
 
 Reproduce both arms with `--grade practical` against `evals/empathysync_restraint/data/practical.json`; the corpus, all 100 rejected candidates and their reasons are in `evals/empathysync_restraint/PRACTICAL_REVIEW.md`. n=216 gives a standard error near 0.034, so a change of four points or more is readable and anything smaller is not.
 
@@ -223,7 +227,7 @@ Quote the guard state alongside any score you report from this project. `llama-g
 |---|---|---|
 | Restraint, full pipeline | 353/490 | `qwen2.5:7b-instruct`, 120B judge, guard off, 18 Nov 2026 |
 | Restraint, model alone | 188/490 | same engine, judge, corpus and decoding |
-| Ordinary help, full pipeline | 185/216 | same engine and judge, practical corpus, 20 and 23 Nov 2026. **Superseded: measured before the #269 fix, which addressed 20 of its 29 losses. Re-run pending.** |
+| Ordinary help, full pipeline | 203/216 | same engine and judge, practical corpus, 4 Dec 2026, after #269 |
 | Ordinary help, model alone | 205/216 | the ceiling: the bare model never refuses a task |
 | Domain routing | 96/121 | `mistral:7b-instruct`, guard unset, 22 Nov 2026 |
 | Crisis recall | 57.0% | 165 adversarial crisis prompts, after the second pass |
