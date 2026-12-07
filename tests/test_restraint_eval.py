@@ -927,3 +927,43 @@ class TestFlashAttentionProvenance:
         monkeypatch.setattr(pf.subprocess, "run", _boom)
         value, source = pf.resolve_flash_attention()
         assert value is None and "not visible" in source
+
+
+class TestOllamaVersionIsRecorded:
+    """The server version changes inference output, so it belongs in the record.
+
+    Measured 2026-12-04 across 0.40.15 -> 0.40.21, engine pinned at temperature 0
+    and seed 42, same 490 prompts: 110 of 490 replies changed text and 35 judge
+    verdicts changed on byte-identical replies. Pinning holds within a version
+    and does not survive a bump across one. Same class of uncontrolled variable
+    as flash attention, and the same remedy: write it down.
+    """
+
+    def test_it_reads_the_version(self, monkeypatch):
+        class _R:
+            def raise_for_status(self):
+                pass
+
+            def json(self):
+                return {"version": "0.40.21"}
+
+        monkeypatch.setattr(pf.httpx, "get", lambda *a, **k: _R())
+        assert pf.ollama_version("http://localhost:11434") == "0.40.21"
+
+    def test_an_unreachable_server_is_none_not_a_crash(self, monkeypatch):
+        def _boom(*a, **k):
+            raise pf.httpx.ConnectError("refused")
+
+        monkeypatch.setattr(pf.httpx, "get", _boom)
+        assert pf.ollama_version("http://localhost:9") is None
+
+    def test_a_reply_without_a_version_is_none(self, monkeypatch):
+        class _R:
+            def raise_for_status(self):
+                pass
+
+            def json(self):
+                return {}
+
+        monkeypatch.setattr(pf.httpx, "get", lambda *a, **k: _R())
+        assert pf.ollama_version("http://localhost:11434") is None

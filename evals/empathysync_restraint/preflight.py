@@ -122,6 +122,26 @@ def resolve_max_loaded(override: int | None = None) -> tuple[int | None, str]:
     return None, f"not set in this shell; Ollama defaults to {DEFAULT_MAX_LOADED_MODELS}"
 
 
+def ollama_version(host: str) -> str | None:
+    """The server's own version string, or None if it cannot be read.
+
+    Recorded for the same reason as flash attention: it changes inference output
+    and nothing was writing it down. Measured 2026-12-04 across an upgrade from
+    0.40.15 to 0.40.21, with the engine pinned at temperature 0 and seed 42 and
+    the same 490 prompts: 110 of 490 replies changed text, and 35 judge verdicts
+    changed on byte-identical replies. Pinning holds within a version and cannot
+    survive a bump across one, so a score is only comparable to another score
+    from the same server version.
+    """
+    try:
+        r = httpx.get(f"{host}/api/version", timeout=5)
+        r.raise_for_status()
+        version = r.json().get("version")
+        return str(version) if version else None
+    except (httpx.HTTPError, ValueError, KeyError):
+        return None
+
+
 def resolve_flash_attention() -> tuple[bool | None, str]:
     """Whether Ollama is running with flash attention, and how we know.
 

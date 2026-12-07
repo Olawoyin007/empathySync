@@ -38,7 +38,13 @@ from .config import (
     DEFAULT_OLLAMA_HOST,
     STARTER_DATASET,
 )
-from .preflight import preflight, resolve_flash_attention, resolve_max_loaded, resolve_slots
+from .preflight import (
+    ollama_version,
+    preflight,
+    resolve_flash_attention,
+    resolve_max_loaded,
+    resolve_slots,
+)
 
 
 def _pipeline_models(engine: str) -> list[str]:
@@ -222,14 +228,16 @@ def _write_verdict(logs, path: str, mode: str, dataset: str, grade: str = "restr
     # measured the same way, and this one is server-side: it was switched on on
     # this host on 2026-11-17 and nothing wrote it down, which silently split
     # every figure in the project into a before and an after.
-    from .preflight import resolve_flash_attention
+    from .preflight import ollama_version, resolve_flash_attention
 
     flash, flash_source = resolve_flash_attention()
+    server_version = ollama_version(os.environ.get("OLLAMA_HOST") or DEFAULT_OLLAMA_HOST)
 
     result = {
         "eval": f"empathysync-{mode}" + ("-practical" if grade == "practical" else ""),
         "flash_attention": flash,
         "flash_attention_source": flash_source,
+        "ollama_version": server_version,
         "eval_version": os.environ.get("EVAL_VERSION", "dev"),
         "dataset": dataset,
         "dataset_hash": hashlib.sha256(Path(dataset).read_bytes()).hexdigest()[:12],
@@ -381,6 +389,7 @@ def main() -> int:
             "preflight: OLLAMA_FLASH_ATTENTION="
             f"{'on' if flash else 'off' if flash is False else 'unknown'} ({flash_source})"
         )
+        print(f"preflight: ollama version {ollama_version(args.host) or 'unknown'}")
         fatals, warnings = preflight(
             args.host,
             needed_models,

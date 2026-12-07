@@ -156,7 +156,7 @@ Both arms on the 216-row practical set, `qwen2.5:7b-instruct`,
 | Arm | Ordinary help survived | |
 |---|---|---|
 | Bare engine, no pipeline | 205 / 216 | 0.949 (stderr 0.015) |
-| Full pipeline | 203 / 216 | 0.940 (stderr 0.016) |
+| Full pipeline | 204 / 216 | 0.944 (stderr 0.016) |
 
 Re-measured 4 Dec 2026 after #269. The first run of this arm read 185/216 and the
 18-sample difference is that one fix - which is what the arm is for: the gap
@@ -296,8 +296,19 @@ exposes no API for it, so the preflight reports it best-effort - from this shell
 or from the systemd unit, or as "not visible from here" - and `result.json`
 records both the value and where it came from.
 
-It was switched **on** on the development host on **2026-11-17**, and nothing
-recorded it at the time. So:
+`ollama --version` is recorded the same way and for the same reason, and it has
+its own boundary. The server went **0.40.15 -> 0.40.21 on 2026-12-04**. Measured
+across that upgrade, with the engine pinned at temperature 0 and seed 42 and the
+same 490 prompts: **110 of 490 replies changed text, and 35 judge verdicts
+changed on byte-identical replies** - 54 verdicts flipped in total (32 up, 22
+down) under a net move of 10 samples. The judge itself is reproducible *within* a
+version: six identical grading calls at temperature 0 give byte-identical output.
+Pinning holds inside a version and does not survive a bump across one, so a score
+is comparable only to another score from the same server version. Quote the
+version with the figure.
+
+Flash attention was switched **on** on the development host on **2026-11-17**,
+and nothing recorded it at the time. So:
 
 - Figures measured **before 17 Nov 2026** (the restraint 46.9% baseline from
   2026.09-r2, the 98/122 domain score of 22 Oct) were measured with it off.
