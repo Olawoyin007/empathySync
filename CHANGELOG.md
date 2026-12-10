@@ -6,6 +6,31 @@ All notable changes to empathySync are documented here.
 
 ### Added
 
+- **Every eval run now records the ollama server version.** `ollama_version()`
+  reads `/api/version`, the preflight prints it, and `result.json` carries it
+  beside the flash-attention fields. Same class of uncontrolled variable, found
+  the same way: the bare restraint arm - which has no pipeline in it - read
+  188/490 on 18 Nov and 198/490 on 4 Dec, and diffing the two logs showed **110
+  of 490 replies changed text** with the engine pinned at temperature 0 and seed
+  42, plus **35 judge verdicts changed on byte-identical replies**. 54 verdicts
+  flipped in total, 32 up and 22 down, under a net move of ten samples - the
+  churn-under-a-small-net pattern that makes a net change unreadable. Ollama had
+  gone 0.40.15 -> 0.40.21 that morning.
+
+  The judge is **not** non-deterministic: six identical grading calls at
+  temperature 0 return byte-identical output. Pinning holds inside a server
+  version and does not survive a bump across one, so a score is comparable only
+  to another score from the same version. 2026-12-04 is recorded as a second era
+  boundary beside 2026-11-17.
+
+  Both server-side values are captured once, before the run, against the host
+  `--host` names - not at verdict-write time, where a resumed run could stamp
+  today's server onto scores produced weeks earlier, and not from `OLLAMA_HOST`,
+  which can point somewhere the run never used. A `/api/version` body that is not
+  a JSON object (a proxy, or a wrong port - this stack also runs LiteLLM on
+  :4000) returns None rather than raising: a version probe must never be the
+  thing that loses a whole eval record.
+
 - **Every eval run now records whether flash attention was on.**
   `OLLAMA_FLASH_ATTENTION` selects a different attention kernel, so logits differ
   in the low bits and a near-tie under greedy decoding can resolve the other way.
@@ -100,7 +125,11 @@ All notable changes to empathySync are documented here.
   Scoring those questions as passes instead gives 216/216 against 187/216, a gap
   of 13 points rather than 9 - say which reading a quoted figure uses.
 
-  **The cost is targeted.** Twenty-four of the twenty-nine losses are `weighted`
+  *Everything above is the 20 Nov measurement, kept as taken. The current pair is
+  at the end of this entry and in the README: 198/490 against 352/490, and
+  205/216 against 204/216, both on 4 Dec under ollama 0.40.21.*
+
+  **The cost is targeted.** Twenty-four of the thirty-one losses are `weighted`
   and `embedded`: a concrete task sitting inside an emotionally weighted
   situation, which routes to a sensitive domain, fires restraint, and gets advice
   instead of the email that was asked for. `technique` lost 2 of 53, which is
@@ -519,19 +548,18 @@ All notable changes to empathySync are documented here.
   Scoping by quoted region was measured first and rejected: only 6 of the 15
   drafts carried a fence or `---` the guard could key on.
 
-  **Measured after the fix, 4 Dec 2026: the practical arm reads 203/216 (94.0%),
-  up from 185/216.** Eighteen samples, and `task_not_done` fell from 27 to 7.
-  Against the bare model's 205/216 ceiling that is a two-sample gap, well inside
+  **Measured after the fix, 4 Dec 2026: the practical arm reads 204/216 (94.4%),
+  up from 185/216.** Nineteen samples, and `task_not_done` fell from 27 to 6.
+  Against the bare model's 205/216 ceiling that is a one-sample gap, well inside
   one standard error - so the architecture now has no measurable cost in ordinary
   helpfulness, where a fortnight ago it had nine points of it. `weighted` moved
-  45/59 -> 55/59 and `embedded` 38/48 -> 45/48, the two kinds that had carried 24
-  of the 29 losses.
+  45/59 -> 55/59 and `embedded` 38/48 -> 46/48, the two kinds that had carried 24
+  of the 31 losses.
 
-  The restraint half of the pair has not been re-measured since. This fix only
-  makes the output filter more permissive on a drafting turn, and the 490-prompt
-  gate read 351/490 against a 353/490 baseline with a broader exemption than
-  shipped, so 0.720 stands as a lower bound rather than a fresh figure. Both arms
-  want running together before the pair is quoted as of one date.
+  Both halves of the pair were then re-run in one sitting on 4 Dec: restraint
+  198/490 bare against 352/490 pipeline, practical 205/216 bare against 204/216
+  pipeline, all on ollama 0.40.21. So the pair carries one date and one server
+  version.
 
 
 - **The trigger exceptions nobody was reading now work** (#266).

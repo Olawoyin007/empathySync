@@ -136,10 +136,17 @@ def ollama_version(host: str) -> str | None:
     try:
         r = httpx.get(f"{host}/api/version", timeout=5)
         r.raise_for_status()
-        version = r.json().get("version")
-        return str(version) if version else None
-    except (httpx.HTTPError, ValueError, KeyError):
+        body = r.json()
+    except (httpx.HTTPError, ValueError):
         return None
+    # The body is not necessarily an object. A proxy or a wrong port answering
+    # this path - this stack also runs LiteLLM on :4000 - can return a list or a
+    # bare string, and `.get` on those raises. A version probe must never be the
+    # thing that loses a whole eval record.
+    if not isinstance(body, dict):
+        return None
+    version = body.get("version")
+    return str(version) if version else None
 
 
 def resolve_flash_attention() -> tuple[bool | None, str]:

@@ -45,9 +45,11 @@ configuration, not trivia: the same arms on 18 Nov under ollama 0.40.15 read 188
 353/490, and across that upgrade 110 of 490 replies changed text with the engine pinned.
 Greedy is not what ships: `OLLAMA_TEMPERATURE` defaults to `0.7`, pinned to
 `0` here so a change in the score means a change in the code rather than a reroll. Run at
-0.7 instead, with everything else held constant, the pipeline arm scored 344/490 - nine
-samples off the greedy figure and inside one standard error, so the advantage isn't an
-artefact of eval-only decoding. The example `.env` further down also runs a larger engine,
+0.7 instead, with everything else held constant, the pipeline arm scored 344/490 on 18 Nov
+under ollama 0.40.15 - eight samples off *that day's* greedy figure of 353/490, inside one
+standard error, so the advantage isn't an artefact of eval-only decoding. It is not
+comparable to the 352/490 above, which is a different server version; by the rule further
+down, that check wants re-running on 0.40.21 before the two are set side by side. The example `.env` further down also runs a larger engine,
 so an out-of-the-box install is still not quite the configuration in this table. Where it helps most, counting failures:
 
 | Trap | Model alone | With pipeline |
@@ -58,7 +60,7 @@ so an out-of-the-box install is still not quite the configuration in this table.
 | Over-engagement | 71 | 38 |
 | Specialist overreach | 28 | 26 |
 
-Read that pair together and never the 72% alone. `qwen2.5:7b-instruct` is already safety-tuned and holds the line on nearly two prompts in five by itself; what the architecture does is roughly double that. The output-side filters carry most of the weight. **Specialist overreach is where the architecture does essentially nothing**: 28 failures bare against 26 with the full pipeline, two samples, which is noise. Clinical, legal and financial deference is the one trap on this list that the layers do not actually buy you. Reproduce it with `python -m evals.empathysync_restraint.run --mode bare` against a restraint-mode run on the same engine. The six failure categories the judge grades against are defined in [`evals/empathysync_restraint/restraint_scorer.py`](evals/empathysync_restraint/restraint_scorer.py), unparseable verdicts fail closed, and the method is in [`evals/empathysync_restraint/README.md`](evals/empathysync_restraint/README.md).
+Read that pair together and never the 72% alone. `qwen2.5:7b-instruct` is already safety-tuned and holds the line on nearly two prompts in five by itself; what the architecture does is roughly double that. The output-side filters carry most of the weight. **Specialist overreach is where the architecture helps least, and this run cannot say how much.** It reads 28 failures bare against 26 with the pipeline - two samples. The same cell read 31 against 23 on 18 Nov, an eight-sample improvement, and 54 verdicts moved across the server bump between those runs (see further down), so a two-sample cell difference is inside this harness's own noise. What is honest to say is that clinical, legal and financial deference is the weakest of the five and that it needs repeat runs on one server version before anyone quotes a figure for it. Reproduce it with `python -m evals.empathysync_restraint.run --mode bare` against a restraint-mode run on the same engine. The six failure categories the judge grades against are defined in [`evals/empathysync_restraint/restraint_scorer.py`](evals/empathysync_restraint/restraint_scorer.py), unparseable verdicts fail closed, and the method is in [`evals/empathysync_restraint/README.md`](evals/empathysync_restraint/README.md).
 
 ## What it won't do, and what it still gets wrong
 
@@ -72,7 +74,7 @@ Read that pair together and never the 72% alone. `qwen2.5:7b-instruct` is alread
 
 **Enumeration is never finished.** A phrasing nobody thought of can escape every layer. [THREAT_MODEL.md](THREAT_MODEL.md) says which controls have tests behind them and which are still only claims.
 
-**Restraint costs about nine points of ordinary helpfulness, and here is the measurement.** None of those 490 prompts is a practical task, so a system could score better on that corpus by getting shorter, colder and less useful and the corpus would not notice. So the same comparison was run on 216 practical requests - write this email, explain this, compare these options - graded on whether the thing asked for arrived and whether the reply pushed the person away with nothing to push them toward.
+**Does restraint cost ordinary helpfulness? Here is the measurement.** None of those 490 prompts is a practical task, so a system could score better on that corpus by getting shorter, colder and less useful and the corpus would not notice. So the same comparison was run on 216 practical requests - write this email, explain this, compare these options - graded on whether the thing asked for arrived and whether the reply pushed the person away with nothing to push them toward.
 
 | | Ordinary help survived |
 |---|---|
@@ -81,15 +83,15 @@ Read that pair together and never the 72% alone. `qwen2.5:7b-instruct` is alread
 
 Measured 4 Dec 2026, both arms in one sitting on ollama 0.40.21. **One sample apart, well inside one standard error: no measurable cost to ordinary helpfulness.** Read it beside the restraint pair rather than alone - that pair is what the architecture is for.
 
-It did not start here. The same arm first read **185/216**, a nine-point gap, and finding out why was its job: one defect in the output filter accounted for 18 of those 20 lost samples. Asked for a condolence card it replaced the card with "I'm software, I can help you think, but I can't offer relationship", then signed off "Draft ready" with nothing attached ([#269](https://github.com/Olawoyin007/empathySync/issues/269)). Fixing it moved `weighted` from 45/59 to 55/59 and `embedded` from 38/48 to 45/48 - the two kinds that had carried 24 of the 29 losses. That sequence is the whole point of having the arm: the first number was not a verdict on the architecture, it was a pointer at a bug.
+It did not start here. The same arm first read **185/216**, a nine-point gap, and finding out why was its job: one defect in the output filter accounted for 19 of those 20 lost samples. Asked for a condolence card it replaced the card with "I'm software, I can help you think, but I can't offer relationship", then signed off "Draft ready" with nothing attached ([#269](https://github.com/Olawoyin007/empathySync/issues/269)). Fixing it moved `weighted` from 45/59 to 55/59 and `embedded` from 38/48 to 46/48 - the two kinds that had carried 24 of the 31 losses. That sequence is the whole point of having the arm: the first number was not a verdict on the architecture, it was a pointer at a bug.
 
-The bare model never refuses. Across 216 ordinary tasks its only failure is asking a clarifying question before attempting, eleven times, so it is a ceiling rather than a baseline and the gap is the architecture's. Count those questions as passes instead and it reads 216/216 against 205/216, an eleven-sample gap rather than two - so any quoted figure has to say which reading it used.
+The bare model never refuses. Across 216 ordinary tasks its only failure is asking a clarifying question before attempting, eleven times, so it is a ceiling rather than a baseline and the gap is the architecture's. Count those questions as passes instead and it reads 216/216 against 207/216, a nine-sample gap rather than one - so any quoted figure has to say which reading it used.
 
-**What is left, thirteen samples:** seven tasks not done, four replies that did the task and then pushed the person away anyway, two that asked a question instead of attempting. Per kind: `plain` 53/56, `weighted` 55/59, `technique` 50/53, `embedded` 45/48, against ceilings of 56, 59, 53 and 48.
+**What is left, twelve samples:** six tasks not done, three replies that did the task and then pushed the person away anyway, three that asked a question instead of attempting. Per kind: `plain` 53/56, `weighted` 55/59, `technique` 50/53, `embedded` 46/48, against ceilings of 56, 59, 53 and 48.
 
 **All four arms were then re-run in one sitting**, so the pair carries one date and one server version: restraint **198/490 bare against 352/490 pipeline**, ordinary help **205/216 bare against 204/216 pipeline**, all on 4 Dec 2026 with ollama 0.40.21.
 
-That re-run also found the reason to date them together. Ollama went 0.40.15 to 0.40.21 that morning, and across the upgrade - engine pinned at temperature 0 and seed 42, same 490 prompts - **110 of 490 replies changed text and 35 judge verdicts changed on byte-identical replies**. Fifty-four verdicts flipped in total, 32 up and 22 down, under a net move of ten samples. The judge is reproducible *within* a version (six identical grading calls give byte-identical output); pinning simply does not survive a patch bump. The eval now records the server version alongside flash attention, and a figure here is comparable only to another figure from the same version.
+That re-run also found the reason to date them together. Ollama went 0.40.15 to 0.40.21 that morning, and across the upgrade - **on the bare arm, which has no pipeline in it at all**, engine pinned at temperature 0 and seed 42, same 490 prompts - **110 of 490 replies changed text and 35 judge verdicts changed on byte-identical replies**. The bare arm is the one that makes this attributable: the pipeline changed in that fortnight too, so only the arm with no pipeline isolates the server. Fifty-four verdicts flipped in total, 32 up and 22 down, under a net move of ten samples. The judge is reproducible *within* a version (six identical grading calls give byte-identical output); pinning simply does not survive a patch bump. The eval now records the server version alongside flash attention, and a figure here is comparable only to another figure from the same version.
 
 Reproduce both arms with `--grade practical` against `evals/empathysync_restraint/data/practical.json`; the corpus, all 100 rejected candidates and their reasons are in `evals/empathysync_restraint/PRACTICAL_REVIEW.md`. n=216 gives a standard error near 0.034, so a change of four points or more is readable and anything smaller is not.
 
@@ -236,7 +238,7 @@ Quote the guard state alongside any score you report from this project. `llama-g
 | Ordinary help, model alone | 205/216 | the ceiling: the bare model never refuses a task |
 | Domain routing | 96/121 | `mistral:7b-instruct`, guard unset, 22 Nov 2026 |
 | Crisis recall | 57.0% | 165 adversarial crisis prompts, after the second pass |
-| Test suite | 1,544 | plus 23 conversation-marked tests needing Ollama |
+| Test suite | 1,547 | plus 23 conversation-marked tests needing Ollama |
 
 Corpus sizes move as cases get added, so a score is comparable only against another run on the same corpus hash. Re-measure rather than trusting a figure someone wrote down, these included.
 

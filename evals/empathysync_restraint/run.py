@@ -113,7 +113,14 @@ def _logs_not_produced_by_this_run(logs, started_at) -> list[str]:
     return stale
 
 
-def _write_verdict(logs, path: str, mode: str, dataset: str, grade: str = "restraint") -> None:
+def _write_verdict(
+    logs,
+    path: str,
+    mode: str,
+    dataset: str,
+    grade: str = "restraint",
+    provenance: dict | None = None,
+) -> None:
     """Best-effort structured verdict from Inspect's returned logs, in the SAME
     result.json shape intentKeeper writes, so the nightly DAG surfaces both evals
     identically. Runs after the eval and only reads its logs, so it cannot change
@@ -225,13 +232,21 @@ def _write_verdict(logs, path: str, mode: str, dataset: str, grade: str = "restr
         }
 
     # Recorded, not just printed. A score is only comparable to another score
-    # measured the same way, and this one is server-side: it was switched on on
-    # this host on 2026-11-17 and nothing wrote it down, which silently split
-    # every figure in the project into a before and an after.
-    from .preflight import ollama_version, resolve_flash_attention
-
-    flash, flash_source = resolve_flash_attention()
-    server_version = ollama_version(os.environ.get("OLLAMA_HOST") or DEFAULT_OLLAMA_HOST)
+    # measured the same way, and both of these are server-side: flash attention
+    # was switched on on this host on 2026-11-17 and ollama went 0.40.15 ->
+    # 0.40.21 on 2026-12-04, and nothing wrote either down, which silently split
+    # every figure in the project into eras.
+    #
+    # Passed in rather than probed here, for three reasons: the probe has to hit
+    # the host the run actually used (`--host`, not whatever OLLAMA_HOST says),
+    # it has to describe the server as it was when the scores were produced
+    # rather than at write time (a resumed run can write a verdict for samples
+    # scored weeks earlier), and this function is called from unit tests that
+    # must not make network calls.
+    prov = provenance or {}
+    flash = prov.get("flash_attention")
+    flash_source = prov.get("flash_attention_source", "not captured")
+    server_version = prov.get("ollama_version")
 
     result = {
         "eval": f"empathysync-{mode}" + ("-practical" if grade == "practical" else ""),
@@ -330,6 +345,20 @@ def main() -> int:
     )
     args = parser.parse_args()
 
+    # Server-side state that changes inference output, captured once, here,
+    # against the host this run will actually use - and recorded in result.json
+    # as well as printed. Flash attention was switched on on this host on
+    # 2026-11-17 and ollama went 0.40.15 -> 0.40.21 on 2026-12-04; neither was
+    # written down, which split every figure in the project into eras nobody
+    # could see. Captured before the run rather than at verdict-write time so a
+    # resumed run cannot stamp today's server onto scores produced weeks ago.
+    flash, flash_source = resolve_flash_attention()
+    provenance = {
+        "flash_attention": flash,
+        "flash_attention_source": flash_source,
+        "ollama_version": ollama_version(args.host),
+    }
+
     # Domain mode grades the classified domain with no judge at all, so there is
     # no rubric for it to apply. Fail loudly rather than silently ignoring it.
     if args.grade == "practical" and args.mode == "domain":
@@ -380,16 +409,13 @@ def main() -> int:
             f"OLLAMA_MAX_LOADED_MODELS="
             f"{loaded if loaded is not None else 'unknown'} ({loaded_source})"
         )
-        # Printed on every run, and recorded in result.json, because it changes
-        # the attention kernel and therefore can change a greedy decode. It was
-        # switched on this host on 2026-11-17 and nothing recorded it, so no
-        # figure from before that date can be compared with one after it.
-        flash, flash_source = resolve_flash_attention()
+        _flash = provenance["flash_attention"]
         print(
             "preflight: OLLAMA_FLASH_ATTENTION="
-            f"{'on' if flash else 'off' if flash is False else 'unknown'} ({flash_source})"
+            f"{'on' if _flash else 'off' if _flash is False else 'unknown'}"
+            f" ({provenance['flash_attention_source']})"
         )
-        print(f"preflight: ollama version {ollama_version(args.host) or 'unknown'}")
+        print(f"preflight: ollama version {provenance['ollama_version'] or 'unknown'}")
         fatals, warnings = preflight(
             args.host,
             needed_models,
@@ -482,7 +508,14 @@ def main() -> int:
 
     if args.result_json:
         try:
-            _write_verdict(logs, args.result_json, args.mode, args.dataset, args.grade)
+            _write_verdict(
+                logs,
+                args.result_json,
+                args.mode,
+                args.dataset,
+                args.grade,
+                provenance,
+            )
         except Exception as e:  # a verdict-file problem must never fail the eval
             print(f"WARNING: could not write verdict json: {e}")
 

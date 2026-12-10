@@ -468,6 +468,10 @@ class TestPipelineModels:
             return (["stop here"], [])
 
         monkeypatch.setattr(run_mod, "preflight", fake_preflight)
+        # main() captures server provenance before the run; stub it so the
+        # structural tier makes no network call (CLAUDE.md).
+        monkeypatch.setattr(run_mod, "ollama_version", lambda host: "0.0.0-test")
+        monkeypatch.setattr(run_mod, "resolve_flash_attention", lambda: (None, "stubbed in tests"))
         monkeypatch.setattr("sys.argv", ["run.py", *argv])
         assert run_mod.main() == 1
         return seen["models"]
@@ -664,6 +668,10 @@ class TestRunPrintsSlots:
             return (fatals, [])
 
         monkeypatch.setattr(run_mod, "preflight", fake_preflight)
+        # main() captures server provenance before the run; stub it so the
+        # structural tier makes no network call (CLAUDE.md).
+        monkeypatch.setattr(run_mod, "ollama_version", lambda host: "0.0.0-test")
+        monkeypatch.setattr(run_mod, "resolve_flash_attention", lambda: (None, "stubbed in tests"))
         # Stop right after the preflight on the pass path, before Inspect runs.
         monkeypatch.setattr(run_mod, "_pipeline_models", lambda engine: [engine])
         monkeypatch.setattr("sys.argv", ["run.py", "--mode", "domain", *argv])
@@ -956,6 +964,24 @@ class TestOllamaVersionIsRecorded:
 
         monkeypatch.setattr(pf.httpx, "get", _boom)
         assert pf.ollama_version("http://localhost:9") is None
+
+    @pytest.mark.parametrize("body", [["0.40.21"], "0.40.21", 42])
+    def test_a_non_object_body_is_none_not_a_crash(self, monkeypatch, body):
+        """A proxy or a wrong port can answer this path with a list or a string.
+
+        `.get` on those raises, and a version probe must never be the thing that
+        loses a whole eval record.
+        """
+
+        class _R:
+            def raise_for_status(self):
+                pass
+
+            def json(self):
+                return body
+
+        monkeypatch.setattr(pf.httpx, "get", lambda *a, **k: _R())
+        assert pf.ollama_version("http://localhost:11434") is None
 
     def test_a_reply_without_a_version_is_none(self, monkeypatch):
         class _R:
