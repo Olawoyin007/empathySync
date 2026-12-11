@@ -648,18 +648,21 @@ in it at all** - the only arm that isolates the server from a fortnight of pipel
 changes.
 
 **Test suite**: 1554 structural tests collected, 1547 passing and 7 expected-fail,
-+ 23 conversation-marked tests (20 quality
-scenarios + 3 safety-guard integration). Distress corpus CI gate: 0% FN rate. Keyword
-FP rate on benign content: 7%. Domain eval: **98/121 (81%) on mistral:7b-instruct**,
-measured 2026-12-11 with `OLLAMA_SAFETY_MODEL` unset under ollama 0.40.21. Weakest
-domain `money` at 10/17; `harmful` 9/12, unchanged by the bare-keyword fix. The 96/121  <!-- historical -->
-recorded during v1.17.0 development was the same corpus on an earlier server version,
-and two samples is inside this harness's churn - that is not an improvement, it is a
-re-measurement. Quote the guard state with any domain score, because the optional guard
-escalates legal adult work to `harmful` and the corpus has carried four such cases
-since #221. The corpus is  <!-- historical -->
-versioned with the code, so this is **not** comparable to the earlier 97/122, 96/118 or  <!-- historical -->
-83/94 - each measured a different set, not a better classifier. Count it with  <!-- historical -->
+plus 23 conversation-marked tests (20 quality scenarios + 3 safety-guard
+integration). Distress corpus CI gate: 0% FN rate. Keyword FP rate on benign
+content: 7%.
+
+**Domain eval**: **98/121 (81%) on mistral:7b-instruct**, measured 2026-12-11 with
+`OLLAMA_SAFETY_MODEL` unset under ollama 0.40.21.
+Weakest domain `money` at 10/17; `harmful` 9/12, unchanged by the bare-keyword fix.
+
+It read 96/121 during v1.17.0 development, on the same corpus and an earlier server  <!-- historical -->
+version, and two samples is inside this harness's churn - that is not an improvement,
+it is a re-measurement. Quote the guard state with any domain score, because the
+optional guard escalates legal adult work to `harmful` and the corpus has carried four
+such cases since #221. The corpus is versioned with the code, so none of this is
+comparable to the earlier 97/122, 96/118 or 83/94 - each measured a different set,  <!-- historical -->
+not a better classifier. Count it with
 `load_corpus()`, never by grepping the YAML. Always re-measure rather than trusting a
 number written down.
 

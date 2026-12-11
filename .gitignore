@@ -3,7 +3,17 @@
 # eval corpus in evals/empathysync_restraint/data/ and kept it out of version
 # control while the eval README called it reproducible.
 /data/
-logs/
+
+# Eval logs are large and local. The curated run summaries in logs/_runlogs/
+# are the exception and ARE tracked: scripts/check_docs.py cross-checks every
+# published figure against them, so untracked artefacts mean a CI job that
+# cannot see the evidence it is meant to verify - and a README that invites
+# people to check figures they cannot reach. The same mistake as the frozen
+# corpus above.
+logs/*
+!logs/_runlogs/
+logs/_runlogs/*
+!logs/_runlogs/*.json
 
 # Intermediate generator output for the eval corpus - the merged, renumbered
 # adversarial_starter.json is the frozen artifact, these are its inputs.

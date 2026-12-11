@@ -67,8 +67,9 @@ See `.env.example` for full documentation and defaults.
   all - and a failed load is not an error the user sees, it is a silent fall
   back to keyword-only classification. Added after a measured case: with
   another large model resident on the same machine, `run_domain_eval.py` read
-  67/122 instead of 98/122, degraded across every domain at once. All four Ollama payload builders go  <!-- historical -->
-  through `settings.apply_num_ctx()` so they cannot drift apart.
+  67/122 instead of 98/122, degraded across every domain at once.  <!-- historical -->
+  All four Ollama payload builders go through `settings.apply_num_ctx()` so they
+  cannot drift apart.
 
 **Classification:**
 - `LLM_CLASSIFICATION_ENABLED` — Enable LLM classifier (default: `true`)

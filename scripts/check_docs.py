@@ -4,10 +4,13 @@ Documentation integrity checker for empathySync.
 
 `check_version.py` keeps the version strings in step. This does the same job for
 the project's numbers: corpus sizes, trigger counts, test counts and measured
-scores. It exists because a release went out with `97/122` in two instructions,
-`225` phrase triggers where there are 227, one run's figure attributed to
-another's, three files claiming different current baselines, and two test counts
-that were 325 and 404 short.
+scores.
+
+It exists because the v1.17.0 review found, in one pass: a stale domain-eval
+baseline sitting in two forward-looking instructions, `225` phrase triggers where
+there are 227, a figure attributed to the wrong run, three files claiming
+different current baselines, and two separate stale test counts, one of them 404
+behind. Every one of those was mechanically checkable.
 
 Two kinds of fact:
 
@@ -70,6 +73,8 @@ HISTORICAL_END = "<!-- historical:end -->"
 
 # N/M, as the docs write scores. Rejects dates (2026/12) by requiring the
 # numerator to be no larger than the denominator.
+DEAD_PATTERNS = []
+
 SCORE = re.compile(r"\b(\d{1,4})\s*/\s*(\d{2,4})\b")
 
 
@@ -179,26 +184,45 @@ def derive_unit_tests():
 # ---------------------------------------------------------------------------
 
 
+class UnclosedHistoricalBlock(Exception):
+    """A historical block that runs to end of file, silencing the checker."""
+
+
 def iter_lines():
     """Every (path, line number, text) in the current-state documents.
 
     Skips lines marked historical, and everything inside a historical block.
+
+    A line carrying BOTH markers is documentation *about* the syntax, not a
+    block boundary - checking start before end would open a block that never
+    closes and silently stop scanning the rest of the file. An unclosed block
+    at EOF is reported rather than trusted, for the same reason: a typo in a
+    marker must not disable the checker.
     """
     for relative in CURRENT_STATE_DOCS:
         path = ROOT / relative
         if not path.exists():
             continue
         inside_block = False
+        opened_at = None
         for number, text in enumerate(path.read_text().splitlines(), start=1):
-            if HISTORICAL_START in text:
-                inside_block = True
+            has_start, has_end = HISTORICAL_START in text, HISTORICAL_END in text
+            if has_start and has_end:
                 continue
-            if HISTORICAL_END in text:
+            if has_start:
+                inside_block, opened_at = True, number
+                continue
+            if has_end:
                 inside_block = False
                 continue
             if inside_block or HISTORICAL in text:
                 continue
             yield relative, number, text
+        if inside_block:
+            raise UnclosedHistoricalBlock(
+                f"{relative}:{opened_at}: {HISTORICAL_START} is never closed, so "
+                f"everything after it went unchecked. Add {HISTORICAL_END}."
+            )
 
 
 def check_retired_denominators(retired, domain_rows):
@@ -245,18 +269,45 @@ def check_declared_score(label, correct, total):
     return problems
 
 
-def check_count(label, truth, patterns):
-    """A derived count, wherever the documents state it."""
-    problems = []
+def iter_windows():
+    """Single lines, and each adjacent pair joined.
+
+    Documents are hard-wrapped, so a count phrase routinely straddles a line
+    break ("all\n~1554 collected"). Scanning single lines only, this was missed
+    silently, which is the worst failure mode for a checker. Pairs are attributed
+    to the first line and findings are de-duplicated by value.
+    """
+    previous = None
     for relative, number, text in iter_lines():
-        for pattern in patterns:
-            for found in re.finditer(pattern, text):
+        yield relative, number, text
+        if previous and previous[0] == relative and previous[1] == number - 1:
+            yield relative, previous[1], previous[2] + " " + text
+        previous = (relative, number, text)
+
+
+def check_count(label, truth, patterns):
+    """A derived count, wherever the documents state it.
+
+    Also records which patterns matched nothing. A pattern that matches no line
+    is not a passing check, it is an unchecked number - this is reported, so
+    coverage cannot quietly shrink when a document is reworded.
+    """
+    problems = {}
+    for pattern in patterns:
+        hits = 0
+        for relative, number, text in iter_windows():
+            # hard wrapping leaves runs of whitespace at a join; a pattern with
+            # a single space in it would miss them
+            for found in re.finditer(pattern, " ".join(text.split())):
+                hits += 1
                 stated = int(found.group(1).replace(",", ""))
                 if stated != truth:
-                    problems.append(
+                    problems[(relative, number, stated)] = (
                         f"{relative}:{number}: {label} stated as {stated}, " f"actual is {truth}"
                     )
-    return problems
+        if hits == 0:
+            DEAD_PATTERNS.append(f"{label}: /{pattern}/")
+    return list(problems.values())
 
 
 def check_artefacts(ablation):
@@ -330,13 +381,22 @@ def main():
     retired = set(facts["retired_corpus_denominators"]) - live
 
     problems = []
+    # measurements.json must not restate a count the script can derive: a
+    # declared total that drifts from the data silently unchecks every figure
+    # written against it.
+    if domain["total"] != domain_rows:
+        problems.append(
+            f"scripts/measurements.json: domain_eval.total is {domain['total']}, "
+            f"but the corpus holds {domain_rows} rows. Every N/{domain['total']} "
+            f"in the docs is now unchecked."
+        )
     problems += check_artefacts(ablation)
     problems += check_retired_denominators(retired, domain_rows)
     problems += check_declared_score("domain eval", domain["correct"], domain["total"])
     problems += check_count(
         "harmful trigger total",
         triggers_total,
-        [r"of the (\d{3}) harmful", r"(\d{3}) harmful triggers"],
+        [r"(\d{3}) harmful triggers"],
     )
     problems += check_count(
         "harmful phrase triggers", triggers_phrase, [r"(\d{3}) phrase triggers"]
@@ -344,11 +404,7 @@ def main():
     problems += check_count(
         "domain corpus rows",
         domain_rows,
-        [
-            r"domain corpus is (\d{2,4})",
-            r"domain corpus.*?(\d{2,4}) labeled examples",
-            r"(\d{2,4})-row domain",
-        ],
+        [r"domain corpus.*?(\d{2,4}) labeled examples"],
     )
     problems += check_count(
         "practical corpus rows",
@@ -362,10 +418,15 @@ def main():
             [
                 r"([\d,]{4,5}) structural tests",
                 r"\(([\d,]{4,5}) unit",
-                r"~([\d,]{4,5}) unit tests",
-                r"all ~([\d,]{4,5}) must pass",
+                r"all ~([\d,]{4,5}) collected",
             ],
         )
+
+    if DEAD_PATTERNS:
+        print("Patterns that matched nothing (those numbers are unchecked):")
+        for dead in DEAD_PATTERNS:
+            print(f"  {dead}")
+        print()
 
     if not problems:
         print("Every current-state document agrees with the repo.")

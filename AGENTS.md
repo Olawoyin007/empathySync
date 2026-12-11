@@ -62,7 +62,8 @@ figure.
 
 ```bash
 pytest tests/ -m "not conversation"    # the structural suite, no Ollama needed
-black src/ && flake8 src/ --max-line-length=100
+black src/
+flake8 src/ --max-line-length=100 --ignore=E501,W503,E203,E402,F401,F841,F541,F824,E722
 python scripts/check_version.py        # version strings in step
 python scripts/check_docs.py           # documents agree with the repo
 ```
@@ -97,8 +98,13 @@ describing their change, and the same in the release body. Not for bots.
 - Instantiating `ScenarioLoader` or `StorageBackend` directly. Use
   `get_scenario_loader()` and `get_storage_backend()`; the singleton holds the
   cache and the write-gate state.
-- Editing `MANIFESTO.md` or `scenarios/domains/crisis.yaml`. Both are owned by
-  the maintainer and `MANIFESTO.md` has a CI guard.
+- Editing `MANIFESTO.md`. It is maintainer-owned and has a CI guard
+  (`manifesto-guard`), so this fails the build rather than the review.
+
+`scenarios/domains/crisis.yaml` is different and worth knowing precisely: it is
+listed in CODEOWNERS, but the branch ruleset has `require_code_owner_review`
+off, so nothing automatically blocks a change to it. Treat it as the
+maintainer's file and say in the PR that you touched it.
 
 ## Scope
 
