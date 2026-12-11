@@ -643,7 +643,7 @@ All notable changes to empathySync are documented here.
   same spirit, `OLLAMA_NUM_PARALLEL=0` is no longer reported as invalid: zero is
   Ollama's own "you decide", and naming it a mistake sends someone chasing a
   setting that is doing its job.
-- **The eval preflight now sizes every model the pipeline loads** (#247). `run.py`
+- **The eval preflight now sizes every model the pipeline loads** (#247, @FTFaruque). `run.py`
   passed only the engine and the judge into `preflight()`; the classifier and
   the safety guard come from the app's `.env` and were never counted, including
   the guard whose failed load silently dropped the domain eval to keyword-only
@@ -651,7 +651,7 @@ All notable changes to empathySync are documented here.
   settings, with the same classifier fallback the pipeline uses. A configured
   classifier or guard that is not installed is now a preflight failure with a
   pull hint, rather than a silent fallback mid-run.
-- **The eval preflight counts the KV cache, not just the weights** (closes #247).
+- **The eval preflight counts the KV cache, not just the weights** (closes #247, @FTFaruque).
   It summed model sizes plus a fixed headroom, so `llama-guard3:1b` (1.3G of
   weights, 131072-token default context, nothing baked) passed the check while
   Ollama reserved 16 GiB of KV cache for it at `OLLAMA_NUM_PARALLEL=4`. The
