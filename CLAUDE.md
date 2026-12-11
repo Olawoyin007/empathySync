@@ -34,7 +34,7 @@ empathysync --log-level DEBUG            # Override log verbosity
 docker compose up
 
 # Tests
-pytest tests/                            # Full suite (1480 unit + 23 conversation)
+pytest tests/                            # Full suite (1547 unit + 23 conversation)
 pytest tests/ --cov=src                  # With coverage
 pytest tests/ -m "not conversation"      # Skip Ollama-dependent tests
 python tests/classification/run_domain_eval.py          # Domain accuracy eval
@@ -227,11 +227,26 @@ full record; `ROADMAP.md` holds only planned work.
 Current version: check `pyproject.toml` (source of truth).
 Run `python scripts/check_version.py` to verify all files are in sync.
 
-Execution order: open issues, then Phase 24 (clinician co-design), Phase
-23.2-23.4, Phase 22 (daemon), Phase 19 (multilingual). **Phase 25 completed in
-v1.16.0** - it was moved ahead of 22 on 2026-09-19 because the response side
-scored 46.9% while classification was at 96.3%, and a daemon starts more
-sensitive conversations, so the replies came first. Phase 24 is now next: every
-number in this project is measured against corpora the maintainer wrote and
-graded against labels the maintainer set, and 24 is the only planned work that
-opens that loop.
+Execution order: open issues, then Phase 23.2-23.4, Phase 22 (daemon), Phase 19
+(multilingual). **Phase 25 completed in v1.16.0** - it was moved ahead of 22 on
+2026-09-19 because the response side scored 46.9% while classification was at
+96.3%, and a daemon starts more sensitive conversations, so the replies came
+first.
+
+**Phase 24 (clinician co-design) is optional, not a blocker** - decided
+2026-11-22. The claims this project makes are about the mechanism: measured, and
+anyone can re-run them. It does not claim a therapeutic effect - clinical
+appropriateness of the wording, that the handoff helps someone in distress, or
+that anyone is left better off are not its claims to make. So no clinician is
+load-bearing for the roadmap. The sensitive wording is editable because it lives
+in `scenarios/domains/*.yaml` and is read by `ScenarioLoader`;
+`co_design_boundary` records which keys a clinician may own, but **no code reads
+that block yet** - CODEOWNERS on `crisis.yaml` is the lock that works today.
+
+Three consequences that bind coding decisions: "no clinician has reviewed the
+wording" stays in the README; over-restraint is a first-class defect, since a
+system that refuses to help with a dog is failing at the thing the project does
+claim; and `MANIFESTO.md` still says the project "is measured on whether the
+person using it is better off", which nothing measures - it is a known
+contradiction, CODEOWNERS-locked, not to be quietly edited. Full reasoning in
+`ROADMAP.md` *Current Status*.

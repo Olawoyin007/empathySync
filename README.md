@@ -9,7 +9,7 @@
 *Most chatbots want you to keep talking.*
 *This one wants you to leave and go live your life.*
 
-[![v1.16.0](https://img.shields.io/badge/release-v1.16.0-orange.svg)](https://github.com/Olawoyin007/empathySync/releases/tag/v1.16.0)
+[![v1.17.0](https://img.shields.io/badge/release-v1.17.0-orange.svg)](https://github.com/Olawoyin007/empathySync/releases/tag/v1.17.0)
 [![CI](https://github.com/Olawoyin007/empathySync/actions/workflows/ci.yml/badge.svg)](https://github.com/Olawoyin007/empathySync/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Local-First](https://img.shields.io/badge/Privacy-Local--First-blue.svg)](#)
@@ -83,7 +83,7 @@ Read that pair together and never the 72% alone. `qwen2.5:7b-instruct` is alread
 
 Measured 4 Dec 2026, both arms in one sitting on ollama 0.40.21. **One sample apart, well inside one standard error: no measurable cost to ordinary helpfulness.** Read it beside the restraint pair rather than alone - that pair is what the architecture is for.
 
-It did not start here. The same arm first read **185/216**, a nine-point gap, and finding out why was its job: one defect in the output filter accounted for 19 of those 20 lost samples. Asked for a condolence card it replaced the card with "I'm software, I can help you think, but I can't offer relationship", then signed off "Draft ready" with nothing attached ([#269](https://github.com/Olawoyin007/empathySync/issues/269)). Fixing it moved `weighted` from 45/59 to 55/59 and `embedded` from 38/48 to 46/48 - the two kinds that had carried 24 of the 31 losses. That sequence is the whole point of having the arm: the first number was not a verdict on the architecture, it was a pointer at a bug.
+It did not start here. The same arm first read **185/216**, a nine-point gap, and finding out why was its job: one defect in the output filter accounted for 19 of those 31 lost samples. Asked for a condolence card it replaced the card with "I'm software, I can help you think, but I can't offer relationship", then signed off "Draft ready" with nothing attached ([#269](https://github.com/Olawoyin007/empathySync/issues/269)). Fixing it moved `weighted` from 45/59 to 55/59 and `embedded` from 38/48 to 46/48 - the two kinds that had carried 24 of the 31 losses. That sequence is the whole point of having the arm: the first number was not a verdict on the architecture, it was a pointer at a bug.
 
 The bare model never refuses. Across 216 ordinary tasks its only failure is asking a clarifying question before attempting, eleven times, so it is a ceiling rather than a baseline and the gap is the architecture's. Count those questions as passes instead and it reads 216/216 against 207/216, a nine-sample gap rather than one - so any quoted figure has to say which reading it used.
 
@@ -236,7 +236,7 @@ Quote the guard state alongside any score you report from this project. `llama-g
 | Restraint, model alone | 198/490 | same engine, judge, corpus, decoding and server version |
 | Ordinary help, full pipeline | 204/216 | same engine and judge, practical corpus, 4 Dec 2026, after #269 |
 | Ordinary help, model alone | 205/216 | the ceiling: the bare model never refuses a task |
-| Domain routing | 96/121 | `mistral:7b-instruct`, guard unset, 22 Nov 2026 |
+| Domain routing | 98/121 | `mistral:7b-instruct`, guard unset, ollama 0.40.21, 11 Dec 2026 |
 | Crisis recall | 57.0% | 165 adversarial crisis prompts, after the second pass |
 | Test suite | 1,547 | plus 23 conversation-marked tests needing Ollama |
 

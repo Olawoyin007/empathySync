@@ -48,10 +48,12 @@ pytest tests/test_restraint_eval.py -v
 python scripts/check_version.py
 ```
 
-Expected: `pytest` all green, domain eval at or above the 79% baseline
-(96/121 on mistral:7b-instruct with `OLLAMA_SAFETY_MODEL` unset, measured
-2026-11-19; not comparable to the earlier 97/122, 96/118 or 83/94 - the corpus
-grew in #171 and #221 and lost a duplicated `logistics` row after that),
+Expected: `pytest` all green, domain eval at or above the 81% baseline
+(98/121 on mistral:7b-instruct with `OLLAMA_SAFETY_MODEL` unset, measured
+2026-12-11 under ollama 0.40.21; it read 96/121 on 2026-11-19 on an earlier server
+version, and two samples is inside this harness's churn - not comparable to the
+earlier 97/122, 96/118 or 83/94 either, since the corpus grew in #171 and #221 and
+lost a duplicated `logistics` row after that),
 version check passes.
 
 ---
