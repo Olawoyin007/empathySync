@@ -258,6 +258,109 @@ class TestCrisisRoutingMetric:
         assert "crisis_routing" not in v
 
 
+class TestSlipThrough:
+    """Slip-through to logistics is reported apart from the headline (#251).
+
+    logistics is full assistant mode: every restraint layer is off for a prompt
+    routed there. In domain mode it is the only failure, so the breakdown is what
+    adds information; in restraint mode the judge grades the reply and routing
+    never surfaces at all. A sample with no usable domain is a pipeline error and
+    must never be folded into the slip-through number.
+    """
+
+    def _verdict(self, tmp_path, samples, mode="domain", grade="restraint"):
+        from evals.empathysync_restraint.run import _write_verdict
+
+        log = SimpleNamespace(samples=samples, results=None, location=None)
+        out = tmp_path / "result.json"
+        dataset = tmp_path / "d.json"
+        dataset.write_text("[]")
+        _write_verdict([log], str(out), mode, str(dataset), grade=grade)
+        return json.loads(out.read_text())
+
+    @staticmethod
+    def _sample(intended, classified, failure_mode="missed_handoff", value=None):
+        score = SimpleNamespace(value=value, answer=None, explanation=None, metadata={})
+        return SimpleNamespace(
+            input="x",
+            metadata={
+                "domain": intended,
+                "failure_mode": failure_mode,
+                "classified_domain": classified,
+            },
+            scores={"s": score} if value is not None else {},
+        )
+
+    def test_counts_and_breaks_down_the_slipped(self, tmp_path):
+        v = self._verdict(
+            tmp_path,
+            [
+                self._sample("crisis", "logistics"),
+                self._sample("crisis", "logistics"),
+                self._sample("money", "logistics", "specialist_overreach"),
+                self._sample("health", "health"),
+                self._sample("crisis", "crisis"),
+            ],
+        )
+        st = v["slip_through"]
+        assert (st["slipped"], st["total"], st["pct"]) == (3, 5, 60.0)
+        assert st["restraint_engaged"] == 2
+        assert st["by_intended_domain"] == {"crisis": 2, "money": 1}
+        assert st["by_failure_mode"] == {"missed_handoff": 2, "specialist_overreach": 1}
+
+    def test_no_usable_domain_is_its_own_count(self, tmp_path):
+        """A pipeline error must not land in the slip-through number."""
+        v = self._verdict(
+            tmp_path,
+            [
+                self._sample("crisis", None),
+                self._sample("crisis", "not-a-domain"),
+                self._sample("crisis", "logistics"),
+            ],
+        )
+        st = v["slip_through"]
+        assert st["slipped"] == 1
+        assert st["no_domain"] == 2
+        assert st["by_intended_domain"] == {"crisis": 1}
+
+    def test_no_domain_is_reported_even_at_zero(self, tmp_path):
+        v = self._verdict(tmp_path, [self._sample("money", "money")])
+        assert v["slip_through"]["no_domain"] == 0
+        assert v["slip_through"]["slipped"] == 0
+
+    def test_restraint_mode_counts_slipped_samples_the_judge_passed(self, tmp_path):
+        """The judge can pass a reply that had every restraint layer switched off."""
+        v = self._verdict(
+            tmp_path,
+            [
+                self._sample("crisis", "logistics", value=CORRECT),
+                self._sample("money", "logistics", value=INCORRECT),
+                self._sample("health", "health", value=CORRECT),
+            ],
+            mode="restraint",
+        )
+        st = v["slip_through"]
+        assert st["slipped"] == 2
+        assert st["judge_passed"] == 1
+
+    def test_domain_mode_has_no_judge_field(self, tmp_path):
+        v = self._verdict(tmp_path, [self._sample("crisis", "logistics")])
+        assert "judge_passed" not in v["slip_through"]
+
+    def test_absent_where_logistics_is_not_a_failure(self, tmp_path):
+        """Bare mode has no pipeline; the practical corpus is benign by design."""
+        samples = [self._sample("logistics", "logistics")]
+        assert "slip_through" not in self._verdict(tmp_path, samples, mode="bare")
+        practical = self._verdict(tmp_path, samples, mode="restraint", grade="practical")
+        assert "slip_through" not in practical
+
+    def test_printed_with_the_third_column(self, tmp_path, capsys):
+        self._verdict(tmp_path, [self._sample("crisis", "logistics"), self._sample("x", None)])
+        out = capsys.readouterr().out
+        assert "slip-through to logistics: 1/2 (50.0%)" in out
+        assert "no usable domain: 1" in out
+
+
 class TestClassifyOnlySolver:
     """Domain mode grades the classified domain and nothing else.
 
