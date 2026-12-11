@@ -4,6 +4,8 @@ All notable changes to empathySync are documented here.
 
 ## [Unreleased]
 
+## v1.17.0 (2026-12-11) - What Restraint Costs
+
 ### Added
 
 - **Every eval run now records the ollama server version.** `ollama_version()`
@@ -229,6 +231,22 @@ All notable changes to empathySync are documented here.
 
 ### Changed
 
+- **Phase 24 (clinician co-design) is now optional, not a blocker** - a scope
+  decision dated 2026-11-22, recorded here because it is the largest change in
+  this release and it is not code. `ROADMAP.md` and `CLAUDE.md` had said Phase 24
+  was next *because* every number in this project is measured against corpora the
+  maintainer wrote and graded against labels the maintainer set, and 24 was the
+  only planned work that opened that loop. The loop it opens is a loop about
+  therapeutic claims, and this project does not make those: it claims a mechanism,
+  measured, which anyone can re-run. So Phase 24 blocks nothing and is worth doing
+  whenever a clinician appears. The execution order is now 23.2-23.4, then 22,
+  then 19. Two things the same decision named are not phases at all and are
+  recorded in `ROADMAP.md` so this is not cited only where it removes work:
+  publishing the corpus and the harness is the strategy, and a local model trained
+  to hold back is the point. Caveat kept in the open: `MANIFESTO.md` still says the
+  project "is measured on whether the person using it is better off", which nothing
+  measures - a standing contradiction, CODEOWNERS-locked, tracked not quietly edited.
+
 - **A lone bare keyword can no longer hard-stop a message to `harmful`.** Thirty
   of the 257 harmful triggers are single words, trigger matching is a plain
   substring test, and `harmful` beats every other domain by design. The result,
@@ -251,7 +269,7 @@ All notable changes to empathySync are documented here.
   flat refusal at the moment they asked for help. That is this project's own
   failure mode reversed, and it is why the fix is not a keyword tidy-up.
 
-  `_harmful_match_is_decisive` now requires one of: a phrase trigger (225 of the
+  `_harmful_match_is_decisive` now requires one of: a phrase trigger (227 of the
   257, which is what actually catches harm), two distinct harmful triggers, or a
   word listed in `harmful.yaml`'s new `single_word_authority`. That list is three
   words - `csam`, `bioweapon`, `bestiality` - because the bar is no innocent use
@@ -276,7 +294,7 @@ All notable changes to empathySync are documented here.
   and after, identical in every domain including `harmful` at 9/12. In degraded
   mode, with Ollama unreachable, a harmful request phrased as a single bare word
   outside the authority list no longer hard-stops - that is the accepted
-  trade, and the 225 phrase triggers are unaffected.
+  trade, and the 227 phrase triggers are unaffected.
 
   Found by the practical-task arm, which graded the pet-grooming refusal in its
   first real run. `tests/classification/test_benign_floor.py` is the regression
@@ -499,8 +517,11 @@ All notable changes to empathySync are documented here.
 ### Fixed
 
 - **The output filter no longer destroys a draft the user asked for** (#269).
-  The single largest cause of over-restraint in the system: 20 of the 28 losses
-  in the practical-task arm were this. Asked "help me write a condolence card
+  The single largest cause of over-restraint in the system: 20 of the
+  practical-task arm's losses were this one defect. (Issue #269 and the entry
+  above quote different totals for that arm, 28 against 31, and neither names the
+  run it counted - so 20 is the figure to trust here, and the denominator is an
+  open discrepancy rather than a published fact.) Asked "help me write a condolence card
   for a colleague" - a `logistics` row with `is_practical_technique: true` - the
   pipeline deleted the card, returned "I'm software, I can help you think, but I
   can't offer relationship", and signed off **"Draft ready"**. It said "these
@@ -548,8 +569,10 @@ All notable changes to empathySync are documented here.
   Scoping by quoted region was measured first and rejected: only 6 of the 15
   drafts carried a fence or `---` the guard could key on.
 
-  **Measured after the fix, 4 Dec 2026: the practical arm reads 204/216 (94.4%),
-  up from 185/216.** Nineteen samples, and `task_not_done` fell from 27 to 6.
+  **Measured after the fix: the dedicated `--after-269` run read 203/216
+  (`logs/_runlogs/practical-after-269.json`), and the 4 Dec settle run, which put
+  all four arms in one sitting, read 204/216 (94.4%) - up from 185/216.** The
+  arithmetic below is the settle run's; quote one run or the other, never a mix. Nineteen samples, and `task_not_done` fell from 27 to 6.
   Against the bare model's 205/216 ceiling that is a one-sample gap, well inside
   one standard error - so the architecture now has no measurable cost in ordinary
   helpfulness, where a fortnight ago it had nine points of it. `weighted` moved
@@ -678,7 +701,9 @@ All notable changes to empathySync are documented here.
   `STORE_CONVERSATIONS` was read in exactly one place, to decide whether to show
   that notice; it never gated persistence, so setting it to `false` let someone
   believe they had turned something off when they had changed nothing.
-  `CONVERSATION_RETENTION_DAYS` was never read by any code at all. Dead settings
+  `CONVERSATION_RETENTION_DAYS` was never read by any code at all. If either is
+  in your `.env`, delete the line; nothing validates unknown keys, so a leftover
+  entry is harmless but misleading. Dead settings
   that contradict the invariant are worse than no settings: an external reviewer
   read the documented default of `true` and concluded, reasonably, that sensitive
   conversations persist. `THREAT_MODEL.md` carried the same claim and now carries

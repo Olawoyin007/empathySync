@@ -60,7 +60,15 @@ _Last run: 2026-04-26 15:20 UTC_
 > phrasings of "explain how compound interest works") and is now 121. The same
 > model in the same configuration reads **96/121 (79%)** - the removed row was
 > one it got right, so the rate is unchanged and only the denominator moved.
-> Current baseline: 96/121. The figure above is left as the #239 record.
+> The figure above is left as the #239 record.
+
+> **2026-12-11 update. Current baseline: 98/121 (81%)**, same model and same
+> configuration (`mistral:7b-instruct`, `OLLAMA_SAFETY_MODEL` unset), under ollama
+> 0.40.21. Weakest domain `money` at 10/17; `harmful` 9/12. **This is not an
+> improvement on 96/121.** It is the same 121-row corpus re-measured on a different
+> server version, and two samples is inside this harness's churn - an ollama patch
+> bump alone has moved 110 of 490 replies and 35 judge verdicts on byte-identical
+> text. Read it as the current measurement, not as a gain.
 
 ---
 

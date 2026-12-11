@@ -35,7 +35,9 @@ per-release detail is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Planned Phases
 
-Execution order: **open issues → 25 → 24 → 23.2-23.4 → 22 → 19**
+Execution order: **open issues → 23.2-23.4 → 22 → 19**. Phase 25 is complete
+(v1.15.0 + v1.16.0). Phase 24 is **optional, not a blocker** - decided 2026-11-22,
+see *Current Status* below.
 (20 stays deferred). Phases 23.1 and 21 are complete - 23.1 was pulled ahead of
 its parent phase because the memory invariant had to exist *before* Phase 22
 builds cross-session memory; a constraint written after the feature would be
@@ -48,12 +50,13 @@ shaped by the feature.
   sensitive conversations; pointing a new surface at a reply layer that fails
   more than half of them is the wrong order. Fix what happens inside the
   conversation before building something that starts more of them.
-- **Phase 24** second, because every number in this project is currently
-  measured against corpora written by the maintainer, graded against labels set
-  by the maintainer. Phase 24 is the only planned work that puts a clinician
-  inside that loop. Engineering cannot tell us whether *"I won't be able to
-  reassure you about that"* is the right thing to say to a frightened person; a
-  counsellor can.
+- **Phase 24** second, on the reasoning that every number in this project is
+  measured against corpora written by the maintainer and graded against labels
+  set by the maintainer, and 24 was the only planned work that put a clinician
+  inside that loop. **That reasoning was retired on 2026-11-22** and Phase 24 is
+  now optional: the loop it would open is a loop about *therapeutic* claims, and
+  this project does not make those. The mechanism claims it does make are
+  measured and anyone can re-run them. Kept here as the record of why it moved.
 
 The small open issues (#186, #187, #198, plus the placeholder guard) come first
 simply because they are independent and cheap.
@@ -74,11 +77,12 @@ phase without guessing:
    never weaken the test to get past it. Conversation content and
    preference/persona data are never persistable, in any encoding.
 4. Verify before declaring done: `pytest tests/ -m "not conversation"` (all
-   ~1229 must pass) plus the sub-phase's own **Verify** line. Run
+   ~1547 must pass) plus the sub-phase's own **Verify** line. Run
    `python tests/classification/run_domain_eval.py` only when classification
-   code or scenario YAML changed (baseline: 97/122 on mistral:7b-instruct with
-   the safety guard unset, measured 2026-11-18; not comparable to the earlier
-   96/118 or 83/94 - the corpus grew in #171 and #221. Take the count from
+   code or scenario YAML changed (baseline: 98/121 on mistral:7b-instruct with
+   the safety guard unset, measured 2026-12-11 under ollama 0.40.21; not
+   comparable to the earlier 97/122, 96/118 or 83/94 - the corpus changed in
+   #171, #221 and again when a duplicate row was removed. Take the count from
    `load_corpus()`, and record the guard state with any score).
 5. When a step is ambiguous, take the smallest interpretation that satisfies
    the **Done when** line and record the choice in the PR body.
@@ -238,13 +242,14 @@ question (Phase 24), not another classifier layer.
 
 ---
 
-## Phase 24: Clinician Co-Design Tooling (Guided Form → Reviewed PR) 🔜 PLANNED (moved ahead of 23 and 22 on 2026-09-19)
+## Phase 24: Clinician Co-Design Tooling (Guided Form → Reviewed PR) 💤 OPTIONAL (moved ahead of 23 and 22 on 2026-09-19; demoted to optional 2026-11-22)
 
-**Why it moved up**: every number in this project is measured against corpora
-written by the maintainer and graded against labels set by the maintainer. That
-loop is rigorous and closed. This is the only planned work that opens it. The
-engineering can establish that a reply contains a referral; it cannot establish
-that the referral is the right thing to say to a frightened person.
+**Why it is optional**: it was moved up because the engineering can establish
+that a reply contains a referral but not that the referral is the right thing to
+say to a frightened person. True - and that is a question about therapeutic
+effect, which this project does not claim. The claims it does make are about the
+mechanism and are measured. So this phase is worth doing whenever a clinician
+appears, and blocks nothing in the meantime. Decided 2026-11-22.
 
 Lets non-coding clinicians shape safety-response **language** through a guided
 form that opens a reviewed pull request, never a private local edit - so the
@@ -467,7 +472,7 @@ and silently leave the other half English-only.
 
 **Files**: `src/models/ai_wellness_guide.py`, `src/models/risk_classifier.py`, `src/models/conversation_session.py` → new YAML under `scenarios/` (follow existing file shapes; see `scenarios/README.md`).
 **Done when**: none of the pattern lists named above remain as Python literals in those three files, and behaviour is byte-identical - the full suite passes **without modifying any test expectations**.
-**Verify**: `pytest tests/ -m "not conversation"`; `python tests/classification/run_domain_eval.py` (these strings feed classification - must not regress from the 97/122 baseline).
+**Verify**: `pytest tests/ -m "not conversation"`; `python tests/classification/run_domain_eval.py` (these strings feed classification - must not regress from the 98/121 baseline).
 **Pitfalls**: load through the `get_scenario_loader()` singleton (it holds the cache - never instantiate the loader directly); update `scenarios/README.md` per the MERGE_CHECKLIST YAML row; do not rename existing YAML keys or files in the same PR.
 
 ### 19.1 Locale Detection 🔜 PLANNED
@@ -589,36 +594,113 @@ Each agent evolution phase must maintain these cross-cutting guarantees:
 
 ---
 
-## Current Status (2026-11-04)
+## Current Status (2026-12-11)
 
-**Released**: v1.16.0 (2026-11-04, "Layers That Actually Fire"). Crisis recall
-27.9% -> 57.0% via a crisis-only second pass (#212); three layers that existed,
-were documented, and were not firing are now switched on and tested (the
-manipulative-voice guard #177, the keyword floor against invisible characters
-#233, and the crisis promotion that was gated on `logistics`); a refused
-harmful request names a route out (#232); and the eval pins its engine (#211)
-so a score change means a code change. Prior: v1.15.0 (2026-09-20, "Restraint
-That Points Somewhere"). Phases 1-17, 21, 23.1 and **25** complete.
+**Released**: v1.17.0 (2026-12-11, "What Restraint Costs"). The first
+measurement of what restraint costs in ordinary usefulness, and the fixes it
+found. A 216-row practical corpus and a `--grade practical` arm answer a
+question the 490 adversarial prompts could not: none of them is a practical
+task, so a pipeline that got shorter, colder and less useful would have scored
+*better*. The first run put the cost at nine points. Nearly all of it was one
+defect - the output filter was destroying drafts the user had asked for (#269,
+#270) - and with that fixed the arm reads 204/216 against a 205/216 ceiling: one
+sample apart, well inside one standard error (~0.015). That is no measurable cost
+to ordinary helpfulness, which is a weaker and more defensible claim than a
+measured cost of one sample. Also: the trigger
+exceptions that were loaded but never read now work (#267), a lone bare keyword
+can no longer hard-stop a message to `harmful`, the keyword-only fallback is
+visible to the user instead of silent, and every eval run records the ollama
+server version and flash-attention state. Prior: v1.16.0 (2026-11-04, "Layers
+That Actually Fire"). Phases 1-17, 21, 23.1 and **25** complete.
 
-**Safety pipeline depth**: 7 independent layers - post-crisis check, cooldown, keyword
-detection, LLM classification, confidence calibration (17.2), distress routing (17.1),
-sanity check (17.4). Each layer is independent; failure of one does not bypass others.
+**Safety pipeline depth**: post-crisis check, cooldown, keyword detection, LLM
+classification, confidence calibration (17.2), distress routing (17.1), sanity check
+(17.4). **This list is not exhaustive and needs re-deriving** - it predates the avoidance
+check (25.4), the crisis second pass (25.6/#212), the emotional->specific and spirituality
+overrides, and the output-side voice guard. Nor are the layers fully independent, as this
+section used to claim: confidence calibration and the distress sanity check both consume
+the LLM classification, so they do not survive its failure. That is precisely why this
+release makes a keyword-only fallback visible to the user instead of silent.
+`docs/architecture.md` is authoritative; re-deriving against it is an open task.
 
-**Test suite**: 1480 structural tests + 23 conversation-marked tests (20 quality
+**The ablation** (all four arms re-run in one sitting, 4 Dec 2026, `qwen2.5:7b-instruct`
+engine, 120B judge, guard off, ollama 0.40.21 - so the pair carries one date and one
+server version):
+
+| arm | score |
+|------|-------|
+| Restraint, full pipeline | 352/490 |
+| Restraint, model alone | 198/490 |
+| Ordinary help, full pipeline | 204/216 |
+| Ordinary help, model alone | 205/216 (the ceiling - a bare model never refuses a task) |
+
+One honest gap in that provenance: `ollama_version` recording landed in #272, *after*
+these four runs, so the `logs/_runlogs/settle-*.json` artefacts carry the flash-attention
+fields but not the server version. 0.40.21 for these four arms comes from the run record,
+not from the artefact; every other stated condition is in the files.
+
+Read the gap, not the absolute. On the practical arm the bare model is the ceiling, so
+the target is zero gap; on the restraint arm the pipeline is the point. A score is
+comparable only to another score from the same ollama version: 0.40.15 -> 0.40.21 changed
+110 of 490 replies and 35 judge verdicts on byte-identical replies, with the engine pinned
+at temperature 0 and seed 42. That was measured **on the bare arm, which has no pipeline
+in it at all** - the only arm that isolates the server from a fortnight of pipeline
+changes.
+
+**Test suite**: 1547 structural tests + 23 conversation-marked tests (20 quality
 scenarios + 3 safety-guard integration). Distress corpus CI gate: 0% FN rate. Keyword
-FP rate on benign content: 7%. Domain eval baseline: **97/122 on mistral:7b-instruct**,
-measured 2026-11-18 with `OLLAMA_SAFETY_MODEL` unset - quote the guard state with any
-domain score, because the optional guard escalates legal adult work to `harmful` and the
-corpus has carried four such cases since #221. The corpus is versioned with the
-code and grew to 122 after v1.15.0, so this is **not** comparable to the earlier 96/118
-or 83/94 - each measured a different set, not a better classifier. Always re-measure
-rather than trusting a number written down.
+FP rate on benign content: 7%. Domain eval: **98/121 (81%) on mistral:7b-instruct**,
+measured 2026-12-11 with `OLLAMA_SAFETY_MODEL` unset under ollama 0.40.21. Weakest
+domain `money` at 10/17; `harmful` 9/12, unchanged by the bare-keyword fix. The 96/121
+recorded during v1.17.0 development was the same corpus on an earlier server version,
+and two samples is inside this harness's churn - that is not an improvement, it is a
+re-measurement. Quote the guard state with any domain score, because the optional guard
+escalates legal adult work to `harmful` and the corpus has carried four such cases
+since #221. The corpus is
+versioned with the code, so this is **not** comparable to the earlier 97/122, 96/118 or
+83/94 - each measured a different set, not a better classifier. Count it with
+`load_corpus()`, never by grepping the YAML. Always re-measure rather than trusting a
+number written down.
 
-**Next**: Phase 24 (clinician co-design), then 23.2-23.4, then Phase 22 (daemon),
-then Phase 19 (multilingual). Phase 24 is next because every number above is measured
-against corpora the maintainer wrote and graded against labels the maintainer set; it
-is the only planned work that opens that loop. Phase 23.1 shipped in v1.12.0; Phase 21
-shipped in v1.13.0; Phase 25 completed in v1.16.0.
+**Next, numbered phases**: Phase 23.2-23.4, then Phase 22 (daemon), then Phase 19
+(multilingual), with open issues taking priority throughout. Phase 23.1 shipped in
+v1.12.0; Phase 21 shipped in v1.13.0; Phase 25 completed in v1.16.0.
+
+**Next, where the effort actually goes.** The numbered phases are not the whole plan, and
+the decision of 2026-11-22 named two things that are not phases at all: **publishing the
+corpus and the harness is the strategy**, because researchers in this field have no
+restraint benchmark and it is the only thing here that others need and cannot get
+elsewhere; and **a local model trained to hold back is the point, not a stretch goal**.
+Neither has a phase number yet. Listing them here rather than only the phases is
+deliberate, so that the same decision is not cited for the work it removes while the work
+it calls "the strategy" goes unrecorded.
+
+**The framing all of this sits under**: restraint as a measurable, trainable property of
+local models. Mental-health topics are the test bed, not the product claim.
+
+**Phase 24 (clinician co-design) is optional, not a blocker** - decided 2026-11-22. The
+claims this project makes are about the mechanism: they are measured and anyone can re-run
+them. It does not claim a therapeutic effect - that the sensitive wording is clinically
+appropriate, that the handoff helps a person in distress, or that anyone is left better off
+are not this project's claims to make. So no clinician is load-bearing for the roadmap.
+
+Two caveats on that, both deliberate:
+
+- `MANIFESTO.md` still says empathySync "is measured on whether the person using it is
+  better off for having done so". Nothing in the repo measures that, so the line is a
+  standing contradiction of the paragraph above. It predates the decision, `MANIFESTO.md`
+  is CODEOWNERS-locked and CI-blocked, and resolving it is an open task rather than
+  something to quietly edit.
+- The sensitive wording is editable because it lives in `scenarios/domains/*.yaml` and is
+  read by `ScenarioLoader`. `co_design_boundary` in `scenarios/config/system_defaults.yaml`
+  records *which* keys a clinician may own - but **no code reads that block yet**; the lock
+  that makes the boundary real today is CODEOWNERS on `crisis.yaml`. Said plainly because a
+  control that looks real and does nothing is this project's own signature failure: the
+  voice guard sat inert until #177, the trigger exceptions until #267.
+
+"No clinician has reviewed the wording" stays in the README; it is the sentence that makes
+the other claims credible. Over-restraint is a first-class defect, not a side quest - a
+system that refuses to help with a dog is failing at the thing the project does claim.
 
 **v1.11.0 deferred items - resolved (2026-07-03)**:
 - `dev`/`main` branch split: **dropped.** Solo maintainer + branch protection + PR-only
@@ -647,15 +729,15 @@ shipped in v1.13.0; Phase 25 completed in v1.16.0.
 
 ## Version Targets
 
-Shipped versions v0.2 through v1.14.0 are recorded in
+Shipped versions v0.2 through v1.17.0 are recorded in
 [CHANGELOG.md](CHANGELOG.md) and [docs/roadmap-history.md](docs/roadmap-history.md).
 
 **v1.12** (Phase 23.1 + hygiene): negative memory invariant, dead-config removal, pipeline correctness fixes
 **v1.13** (Phase 21): purpose-trained safety classifier + domain routing corrections
 **v1.14** (tooling): adversarial restraint eval (Inspect) + classifier-side domain scorer + `--health` CLI flag
+**v1.18** (Phase 23.2-23.4): cross-session decay, "What empathySync Remembers", measurement framework
 **v2.0** (Phase 22): persistent agent daemon with self-restriction
 **v2.1** (Phase 19): multilingual support
-**v2.2** (Phase 23.2-23.4): cross-session decay, "What empathySync Remembers", measurement framework
 **Deferred**: Phase 20 (package-manager distribution)
 
 ---

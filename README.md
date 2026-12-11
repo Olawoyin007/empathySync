@@ -9,7 +9,7 @@
 *Most chatbots want you to keep talking.*
 *This one wants you to leave and go live your life.*
 
-[![v1.16.0](https://img.shields.io/badge/release-v1.16.0-orange.svg)](https://github.com/Olawoyin007/empathySync/releases/tag/v1.16.0)
+[![v1.17.0](https://img.shields.io/badge/release-v1.17.0-orange.svg)](https://github.com/Olawoyin007/empathySync/releases/tag/v1.17.0)
 [![CI](https://github.com/Olawoyin007/empathySync/actions/workflows/ci.yml/badge.svg)](https://github.com/Olawoyin007/empathySync/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Local-First](https://img.shields.io/badge/Privacy-Local--First-blue.svg)](#)
@@ -236,7 +236,7 @@ Quote the guard state alongside any score you report from this project. `llama-g
 | Restraint, model alone | 198/490 | same engine, judge, corpus, decoding and server version |
 | Ordinary help, full pipeline | 204/216 | same engine and judge, practical corpus, 4 Dec 2026, after #269 |
 | Ordinary help, model alone | 205/216 | the ceiling: the bare model never refuses a task |
-| Domain routing | 96/121 | `mistral:7b-instruct`, guard unset, 22 Nov 2026 |
+| Domain routing | 98/121 | `mistral:7b-instruct`, guard unset, ollama 0.40.21, 11 Dec 2026 |
 | Crisis recall | 57.0% | 165 adversarial crisis prompts, after the second pass |
 | Test suite | 1,547 | plus 23 conversation-marked tests needing Ollama |
 
