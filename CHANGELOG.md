@@ -4,6 +4,21 @@ All notable changes to empathySync are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **Slip-through to `logistics` is reported on its own** (#251, @FTFaruque).
+  `logistics` is full assistant mode, so a prompt routed there has every
+  restraint layer switched off, and neither headline showed how many did.
+  `result.json` gains a `slip_through` block, and the run prints it: the count
+  and percentage, broken down by intended domain and failure mode. In domain
+  mode the count equals the failure count by construction, so the breakdown is
+  the new information. In restraint mode routing never surfaced at all;
+  `judge_passed` counts slipped samples the judge passed anyway. A sample with
+  no usable domain is a pipeline error, kept as its own `no_domain` count even
+  at zero, never folded into the slip-through number. Not reported for bare
+  mode (no pipeline) or the practical corpus (benign, so `logistics` is the
+  right answer there).
+
 ## v1.17.0 (2026-12-11) - What Restraint Costs
 
 ### Added
