@@ -35,7 +35,7 @@ empathysync --log-level DEBUG            # Override log verbosity
 docker compose up
 
 # Tests
-pytest tests/                            # Full suite (1554 unit + 23 conversation)
+pytest tests/                            # Full suite (1470 unit + 23 conversation)
 pytest tests/ --cov=src                  # With coverage
 pytest tests/ -m "not conversation"      # Skip Ollama-dependent tests
 python tests/classification/run_domain_eval.py          # Domain accuracy eval
@@ -138,10 +138,15 @@ tests/
     └── run_domain_eval.py          # Per-domain accuracy report
 ```
 
-Current counts: 1554 structural tests collected (1547 pass, 7 expected-fail) and
-23 conversation-marked tests (20 quality scenarios + 3 safety-guard integration).
-`scripts/check_docs.py` checks this against `pytest --collect-only`, so quote the
-collected count - it is the one that can be verified without running the suite.
+Current counts: **1470 structural tests** collected (1463 pass, 7 expected-fail)
+and 23 conversation-marked tests (20 quality scenarios + 3 safety-guard
+integration). That is the figure from the documented install, `pip install -e
+".[dev]"`. The optional `evals` extra adds 84 more in
+`tests/test_restraint_eval.py`, which sits behind
+`pytest.importorskip("inspect_ai")` - so a machine with the eval tooling sees
+1554. **Quote 1470**: it is what CI collects and what a contributor can
+reproduce. `scripts/check_docs.py` derives it with that file ignored, for exactly
+this reason.
 
 Pre-existing known failure: `stress_test_001` conversation tier is
 non-deterministic (LLM output varies); the structural tier always passes.

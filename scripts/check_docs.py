@@ -155,7 +155,15 @@ def derive_harmful_triggers():
 
 
 def derive_unit_tests():
-    """Structural tests only, matching the count the docs quote."""
+    """Structural tests from the DOCUMENTED install, so the figure is reproducible.
+
+    `tests/test_restraint_eval.py` sits behind `pytest.importorskip("inspect_ai")`
+    and only collects when the optional `evals` extra is installed - 84 tests that
+    a contributor following `pip install -e ".[dev]"` never sees. Counting them
+    produced a documented figure that CI could not reproduce and that nobody
+    without the extra could verify, which is precisely the drift this script
+    exists to stop. It is ignored here so the count is the same everywhere.
+    """
     result = subprocess.run(
         [
             sys.executable,
@@ -166,6 +174,7 @@ def derive_unit_tests():
             "-m",
             "not conversation",
             "--collect-only",
+            "--ignore=tests/test_restraint_eval.py",
         ],
         cwd=ROOT,
         capture_output=True,
