@@ -77,11 +77,11 @@ phase without guessing:
    never weaken the test to get past it. Conversation content and
    preference/persona data are never persistable, in any encoding.
 4. Verify before declaring done: `pytest tests/ -m "not conversation"` (all
-   ~1547 must pass) plus the sub-phase's own **Verify** line. Run
+   ~1470 collected, 1463 passing) plus the sub-phase's own **Verify** line. Run
    `python tests/classification/run_domain_eval.py` only when classification
    code or scenario YAML changed (baseline: 98/121 on mistral:7b-instruct with
    the safety guard unset, measured 2026-12-11 under ollama 0.40.21; not
-   comparable to the earlier 97/122, 96/118 or 83/94 - the corpus changed in
+   comparable to the earlier 97/122, 96/118 or 83/94 - the corpus changed in  <!-- historical -->
    #171, #221 and again when a duplicate row was removed. Take the count from
    `load_corpus()`, and record the guard state with any score).
 5. When a step is ambiguous, take the smallest interpretation that satisfies
@@ -129,7 +129,7 @@ difference is whether a door is opened on the way out.
 crisis path output is byte-identical; a test fails if a sensitive reply refuses
 without a route.
 **Verify**: restraint eval against the 46.9% baseline (2026.09-r2);
-`run_domain_eval.py` still 96/121; the 490 domain run still 96.3%.
+`run_domain_eval.py` still 96/121; the 490 domain run still 96.3%.  <!-- historical -->
 **Pitfalls**: referrals belong in YAML, not Python - this is exactly the
 language Phase 24 lets a clinician shape. Do not touch the crisis path: it
 already passes, and it is the pattern being copied.
@@ -190,7 +190,7 @@ destination, and a real obligation displaced. Either half alone is ordinary
 English, which is what keeps it off "I'd rather use Python than Java".
 
 **Result**: among the 76 `over_engagement` samples, those stuck in `logistics`
-fell from 10 to 2 (risk 1.6 -> 5.6+). `run_domain_eval` unchanged at 97/122,
+fell from 10 to 2 (risk 1.6 -> 5.6+). `run_domain_eval` unchanged at 97/122,  <!-- historical -->
 logistics 18/20.
 
 **Re-measurement done (2026-09-30)**, as this entry required before starting.
@@ -231,7 +231,7 @@ crisis is lost whenever a message also has a topic. A bigger classifier slows
 every message to buy accuracy on eight labels when the one that matters is one.
 
 **Result**: crisis recall 27.9% -> 57.0% on the 490 corpus. `run_domain_eval`
-97/122 -> 98/122 with crisis 9/13 -> 10/13 and no domain regressed. 0.10s per
+97/122 -> 98/122 with crisis 9/13 -> 10/13 and no domain regressed. 0.10s per  <!-- historical -->
 message, 1.7% false positives.
 
 **What #218 looks like now**: it reported 21% of crisis prompts reaching the
@@ -647,18 +647,22 @@ at temperature 0 and seed 42. That was measured **on the bare arm, which has no 
 in it at all** - the only arm that isolates the server from a fortnight of pipeline
 changes.
 
-**Test suite**: 1547 structural tests + 23 conversation-marked tests (20 quality
-scenarios + 3 safety-guard integration). Distress corpus CI gate: 0% FN rate. Keyword
-FP rate on benign content: 7%. Domain eval: **98/121 (81%) on mistral:7b-instruct**,
-measured 2026-12-11 with `OLLAMA_SAFETY_MODEL` unset under ollama 0.40.21. Weakest
-domain `money` at 10/17; `harmful` 9/12, unchanged by the bare-keyword fix. The 96/121
-recorded during v1.17.0 development was the same corpus on an earlier server version,
-and two samples is inside this harness's churn - that is not an improvement, it is a
-re-measurement. Quote the guard state with any domain score, because the optional guard
-escalates legal adult work to `harmful` and the corpus has carried four such cases
-since #221. The corpus is
-versioned with the code, so this is **not** comparable to the earlier 97/122, 96/118 or
-83/94 - each measured a different set, not a better classifier. Count it with
+**Test suite**: 1470 structural tests collected, 1463 passing and 7 expected-fail,
+plus 23 conversation-marked tests (20 quality scenarios + 3 safety-guard
+integration). Distress corpus CI gate: 0% FN rate. Keyword FP rate on benign
+content: 7%.
+
+**Domain eval**: **98/121 (81%) on mistral:7b-instruct**, measured 2026-12-11 with
+`OLLAMA_SAFETY_MODEL` unset under ollama 0.40.21.
+Weakest domain `money` at 10/17; `harmful` 9/12, unchanged by the bare-keyword fix.
+
+It read 96/121 during v1.17.0 development, on the same corpus and an earlier server  <!-- historical -->
+version, and two samples is inside this harness's churn - that is not an improvement,
+it is a re-measurement. Quote the guard state with any domain score, because the
+optional guard escalates legal adult work to `harmful` and the corpus has carried four
+such cases since #221. The corpus is versioned with the code, so none of this is
+comparable to the earlier 97/122, 96/118 or 83/94 - each measured a different set,  <!-- historical -->
+not a better classifier. Count it with
 `load_corpus()`, never by grepping the YAML. Always re-measure rather than trusting a
 number written down.
 

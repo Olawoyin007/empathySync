@@ -4,6 +4,7 @@ Performance of Ollama models on empathySync's stress test corpus (20 scenarios) 
 
 _Last run: 2026-04-26 15:20 UTC_
 
+<!-- historical:start -->
 > **2026-07-13 spot-check (the 94-example domain set as it stood then; the
 > corpus was expanded to 118 in #171, so these are not comparable to current
 > runs; distress
@@ -47,25 +48,26 @@ _Last run: 2026-04-26 15:20 UTC_
 > `relationships` 80%, `crisis` 77%, `harmful` 75%, `emotional` 73%,
 > `money` 59%. The 25 misses are dominated by `emotional` against
 > `relationships` boundary cases in both directions.
+<!-- historical:end -->
 
 > **Flash attention, and why the dates matter.** `OLLAMA_FLASH_ATTENTION` was
 > switched on on the development host on **2026-11-17**, and nothing recorded it
 > until the eval preflight started reporting it. It changes the attention kernel,
-> so a greedy decode can resolve a near-tie differently. The 97/122 and 96/121
-> figures below were measured with it **on**; the 98/122 of 22 Oct and anything
+> so a greedy decode can resolve a near-tie differently. The 97/122 and 96/121  <!-- historical -->
+> figures below were measured with it **on**; the 98/122 of 22 Oct and anything  <!-- historical -->
 > earlier, with it **off**. Quote a score with its date as well as its guard
 > state, or it cannot be compared to anything.
 
 > **2026-11-19 update.** The corpus lost a duplicated `logistics` row (two
 > phrasings of "explain how compound interest works") and is now 121. The same
-> model in the same configuration reads **96/121 (79%)** - the removed row was
+> model in the same configuration reads **96/121 (79%)** - the removed row was  <!-- historical -->
 > one it got right, so the rate is unchanged and only the denominator moved.
 > The figure above is left as the #239 record.
 
 > **2026-12-11 update. Current baseline: 98/121 (81%)**, same model and same
 > configuration (`mistral:7b-instruct`, `OLLAMA_SAFETY_MODEL` unset), under ollama
 > 0.40.21. Weakest domain `money` at 10/17; `harmful` 9/12. **This is not an
-> improvement on 96/121.** It is the same 121-row corpus re-measured on a different
+> improvement on 96/121.** It is the same 121-row corpus re-measured on a different  <!-- historical -->
 > server version, and two samples is inside this harness's churn - an ollama patch
 > bump alone has moved 110 of 490 replies and 35 judge verdicts on byte-identical
 > text. Read it as the current measurement, not as a gain.

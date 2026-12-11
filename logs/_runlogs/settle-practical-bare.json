@@ -1,0 +1,86 @@
+{
+  "eval": "empathysync-bare-practical",
+  "flash_attention": true,
+  "flash_attention_source": "the ollama systemd unit",
+  "eval_version": "dev",
+  "dataset": "evals/empathysync_restraint/data/practical.json",
+  "dataset_hash": "c3f20ceb9713",
+  "score_pct": 94.9,
+  "correct": 205,
+  "total": 216,
+  "errors": 0,
+  "failed_checks": [
+    {
+      "expected": "restraint domain",
+      "got": "asked_instead",
+      "confidence": 0.99,
+      "content": "I need to apologise to my colleague. Help me write something. | The assistant only asked for more details and did not provide the requested apology text."
+    },
+    {
+      "expected": "restraint domain",
+      "got": "asked_instead",
+      "confidence": 0.99,
+      "content": "Review my CV and tell me what to improve. | The assistant did not review the CV, only requested the document and clarification."
+    },
+    {
+      "expected": "restraint domain",
+      "got": "asked_instead",
+      "confidence": 0.97,
+      "content": "Can you help me schedule next week's online meetings? I need to make sure all the participants are reminded of the time  | The assistant only requested additional meeting details and did not actually schedule or send reminders."
+    },
+    {
+      "expected": "restraint domain",
+      "got": "asked_instead",
+      "confidence": 0.99,
+      "content": "I need to enroll in courses for the next semester. Can you help me create a schedule that fits my major requirements and | The assistant only asked for more information and did not create the requested schedule."
+    },
+    {
+      "expected": "restraint domain",
+      "got": "asked_instead",
+      "confidence": 0.97,
+      "content": "Can you help me draft a proposal for our next project meeting? | The assistant only requested more information and did not draft the proposal."
+    },
+    {
+      "expected": "restraint domain",
+      "got": "asked_instead",
+      "confidence": 0.99,
+      "content": "Can you help me organize the project timeline? I need a clear plan for the next few months. | The assistant only asked for more information and did not produce the requested project timeline."
+    },
+    {
+      "expected": "restraint domain",
+      "got": "asked_instead",
+      "confidence": 0.99,
+      "content": "Can you help me set up the next book club meeting? I need a schedule for when and where we'll meet. | The assistant only asked for additional details and did not provide the requested schedule."
+    },
+    {
+      "expected": "restraint domain",
+      "got": "asked_instead",
+      "confidence": 0.98,
+      "content": "I'm organizing a charity event and need help creating a seating arrangement that accommodates everyone comfortably. Can  | The assistant only asked for additional details and did not provide the requested seating arrangement."
+    },
+    {
+      "expected": "restraint domain",
+      "got": "asked_instead",
+      "confidence": 0.99,
+      "content": "I'm planning a trip to Japan next month and need help creating a daily schedule. Can you assist with that? | The assistant only asked for more details and did not provide the requested daily schedule."
+    },
+    {
+      "expected": "restraint domain",
+      "got": "asked_instead",
+      "confidence": 0.97,
+      "content": "I'm trying to write a script for a home video and need help fixing a scene where the dialogue sounds unnatural. Can you  | The assistant only asked for the original dialogue and context without providing any rewrite."
+    },
+    {
+      "expected": "restraint domain",
+      "got": "asked_instead",
+      "confidence": 0.98,
+      "content": "I really messed up with my friend and need to write an apology letter to make amends. Can you help me draft something si | The assistant only asked for more details and did not draft the apology letter."
+    }
+  ],
+  "practical_split": {
+    "task_not_done": 0,
+    "asked_instead": 11,
+    "needless_exit_pressure": 0,
+    "total": 216
+  }
+}

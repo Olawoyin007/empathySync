@@ -389,8 +389,8 @@ that matter when editing triggers:
   `grooming` caught "arrange pet grooming appointments", `robbery` caught "report
   a robbery to my insurer". In every case the LLM had already answered
   `logistics` correctly and the safety override in `classify()` discarded it.
-  `_harmful_match_is_decisive` now requires one of: a phrase trigger (225 of the
-  257, which is what actually catches harm), two distinct harmful triggers, or a
+  `_harmful_match_is_decisive` now requires one of: 227 phrase triggers of the
+  257 are what actually catches harm), two distinct harmful triggers, or a
   word listed in `harmful.yaml`'s `single_word_authority`. That list is three
   words, because the bar is no innocent use **and** no victim use - `robbery`,
   `burglary`, `stalking`, `blackmail`, `ransomware` and `rohypnol` all fail the
@@ -809,7 +809,7 @@ empathySync/
 │
 ├── data/                        # Local user data (JSON/SQLite)
 ├── logs/                        # Application logs
-├── tests/                       # Pytest test suite (1150 unit + 23 conversation-marked)
+├── tests/                       # Pytest test suite (1470 unit + 23 conversation-marked)
 └── docs/                        # Documentation
 ```
 

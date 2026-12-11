@@ -112,6 +112,33 @@ jobs:
         if: steps.docs-check.outputs.docs_only != 'true'
         run: python scripts/validate_scenarios.py
 
+  doc-integrity:
+    runs-on: ubuntu-latest
+
+    # Deliberately no docs-only skip. A documentation change is exactly when
+    # this check matters: v1.17.0 shipped with 97/122 in two instructions, a
+    # test count 404 short, and three files claiming different current
+    # baselines, all of them docs-only edits.
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+          pip install pytest pytest-cov hypothesis
+
+      - name: Check documentation agrees with the repo
+        run: python scripts/check_docs.py
+
+      - name: Check version strings are consistent
+        run: python scripts/check_version.py
+
   manifesto-guard:
     runs-on: ubuntu-latest
     if: github.event_name == 'pull_request'
