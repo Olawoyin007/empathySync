@@ -1,0 +1,74 @@
+{
+  "_README": [
+    "The one authoritative record of this project's measured figures.",
+    "",
+    "Counts that can be derived from the repo (corpus sizes, trigger counts, test",
+    "counts) are NOT listed here - scripts/check_docs.py computes those from the",
+    "data files themselves, so they cannot drift. This file holds only figures that",
+    "came out of a run and cannot be recomputed without re-running it.",
+    "",
+    "When you re-measure something, change it HERE and run:",
+    "    python scripts/check_docs.py",
+    "which will name every document that still carries the old number.",
+    "",
+    "Every figure needs its conditions. A score is comparable only to another score",
+    "taken under the same engine, judge, guard state and ollama version - a patch",
+    "bump from 0.40.15 to 0.40.21 moved 110 of 490 replies and 35 judge verdicts on",
+    "byte-identical replies."
+  ],
+  "domain_eval": {
+    "correct": 98,
+    "total": 121,
+    "date": "2026-12-11",
+    "classifier": "mistral:7b-instruct",
+    "guard": "off",
+    "ollama_version": "0.40.21",
+    "weakest_domain": "money 10/17",
+    "note": "Not an improvement on the 96/121 of 2026-11-19: same corpus, earlier server version, and two samples is inside this harness's churn.",
+    "reproduce": "OLLAMA_SAFETY_MODEL= python tests/classification/run_domain_eval.py"
+  },
+  "ablation": {
+    "_note": "All four arms ran in one sitting so the pair carries one date and one server version. Verified against logs/_runlogs/settle-*.json by check_docs.py.",
+    "date": "2026-12-04",
+    "engine": "qwen2.5:7b-instruct",
+    "judge": "gpt-oss:120b-eval",
+    "guard": "off",
+    "ollama_version": "0.40.21",
+    "ollama_version_source": "the run record, NOT the artefacts - ollama_version recording landed in #272, after these runs",
+    "arms": {
+      "restraint_pipeline": {
+        "correct": 352,
+        "total": 490,
+        "artefact": "settle-restraint-pipeline.json"
+      },
+      "restraint_bare": {
+        "correct": 198,
+        "total": 490,
+        "artefact": "settle-restraint-bare.json"
+      },
+      "practical_pipeline": {
+        "correct": 204,
+        "total": 216,
+        "artefact": "settle-practical-pipeline.json"
+      },
+      "practical_bare": {
+        "correct": 205,
+        "total": 216,
+        "artefact": "settle-practical-bare.json"
+      }
+    },
+    "how_to_read": "On the practical arm the bare model is the CEILING, not a baseline: read the gap, target zero. 204 against 205 is one sample, inside one standard error (~0.015), so there is no measurable cost - a weaker claim than a measured cost of one sample."
+  },
+  "retired_corpus_denominators": [
+    94,
+    118,
+    122
+  ],
+  "_retired_corpus_denominators_note": [
+    "Domain-corpus sizes this project has had and no longer has: 94 before the",
+    "#171 boundary expansion, 118 before #221, 122 until a duplicated logistics",
+    "row was removed. check_docs.py flags any current-state claim scored against",
+    "one of these, because a score is not comparable across corpus versions.",
+    "Add a size here when you retire it. Live sizes are derived, never listed."
+  ]
+}

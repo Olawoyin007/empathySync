@@ -346,9 +346,9 @@ Flash attention was switched **on** on the development host on **2026-11-17**,
 and nothing recorded it at the time. So:
 
 - Figures measured **before 17 Nov 2026** (the restraint 46.9% baseline from
-  2026.09-r2, the 98/122 domain score of 22 Oct) were measured with it off.
+  2026.09-r2, the 98/122 domain score of 22 Oct) were measured with it off.  <!-- historical -->
 - Everything from 18 Nov onward - the 188/353 ablation, the 344/490 temperature
-  check, the 205/185 practical pair, the 96/121 domain baseline - was measured
+  check, the 205/185 practical pair, the 96/121 domain baseline - was measured  <!-- historical -->
   with it on.
 - **Each pair is internally sound**, because both arms of a pair always ran in
   one sitting under one setting. What crosses the boundary is any comparison
