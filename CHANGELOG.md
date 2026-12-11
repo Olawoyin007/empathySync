@@ -643,7 +643,8 @@ All notable changes to empathySync are documented here.
   same spirit, `OLLAMA_NUM_PARALLEL=0` is no longer reported as invalid: zero is
   Ollama's own "you decide", and naming it a mistake sends someone chasing a
   setting that is doing its job.
-- **The eval preflight now sizes every model the pipeline loads** (#247). `run.py`
+- **The eval preflight now sizes every model the pipeline loads**
+  (#247, @FTFaruque). `run.py`
   passed only the engine and the judge into `preflight()`; the classifier and
   the safety guard come from the app's `.env` and were never counted, including
   the guard whose failed load silently dropped the domain eval to keyword-only
@@ -651,7 +652,8 @@ All notable changes to empathySync are documented here.
   settings, with the same classifier fallback the pipeline uses. A configured
   classifier or guard that is not installed is now a preflight failure with a
   pull hint, rather than a silent fallback mid-run.
-- **The eval preflight counts the KV cache, not just the weights** (closes #247).
+- **The eval preflight counts the KV cache, not just the weights**
+  (closes #247, @FTFaruque).
   It summed model sizes plus a fixed headroom, so `llama-guard3:1b` (1.3G of
   weights, 131072-token default context, nothing baked) passed the check while
   Ollama reserved 16 GiB of KV cache for it at `OLLAMA_NUM_PARALLEL=4`. The
@@ -662,12 +664,14 @@ All notable changes to empathySync are documented here.
   `context_length`. The estimate assumes an f16 cache, so it errs high. A
   failure states the arithmetic per model: context and where it came from,
   slots, bytes per token, and the total.
-- **The preflight prints the slot count it assumed on every run, pass or fail.**
+- **The preflight prints the slot count it assumed on every run, pass or fail**
+  (#247, @FTFaruque).
   The server's `OLLAMA_NUM_PARALLEL` is not visible over the API, and in #247 it
   was set in a systemd drop-in the eval shell never saw. New `--num-parallel N`
   sets it explicitly; otherwise it comes from this shell, else 1, and the
   output says which.
-- **Warns when `OLLAMA_MAX_LOADED_MODELS` is below the models a run needs.**
+- **Warns when `OLLAMA_MAX_LOADED_MODELS` is below the models a run needs**
+  (#247, @FTFaruque).
   Restraint mode needs four resident; with fewer, Ollama evicts and reloads the
   65G judge mid-run, which does not fail so much as never finish. No defaults
   changed.
