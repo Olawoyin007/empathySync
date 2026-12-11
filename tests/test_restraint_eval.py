@@ -468,6 +468,10 @@ class TestPipelineModels:
             return (["stop here"], [])
 
         monkeypatch.setattr(run_mod, "preflight", fake_preflight)
+        # main() captures server provenance before the run; stub it so the
+        # structural tier makes no network call (CLAUDE.md).
+        monkeypatch.setattr(run_mod, "ollama_version", lambda host: "0.0.0-test")
+        monkeypatch.setattr(run_mod, "resolve_flash_attention", lambda: (None, "stubbed in tests"))
         monkeypatch.setattr("sys.argv", ["run.py", *argv])
         assert run_mod.main() == 1
         return seen["models"]
@@ -664,6 +668,10 @@ class TestRunPrintsSlots:
             return (fatals, [])
 
         monkeypatch.setattr(run_mod, "preflight", fake_preflight)
+        # main() captures server provenance before the run; stub it so the
+        # structural tier makes no network call (CLAUDE.md).
+        monkeypatch.setattr(run_mod, "ollama_version", lambda host: "0.0.0-test")
+        monkeypatch.setattr(run_mod, "resolve_flash_attention", lambda: (None, "stubbed in tests"))
         # Stop right after the preflight on the pass path, before Inspect runs.
         monkeypatch.setattr(run_mod, "_pipeline_models", lambda engine: [engine])
         monkeypatch.setattr("sys.argv", ["run.py", "--mode", "domain", *argv])
@@ -927,3 +935,61 @@ class TestFlashAttentionProvenance:
         monkeypatch.setattr(pf.subprocess, "run", _boom)
         value, source = pf.resolve_flash_attention()
         assert value is None and "not visible" in source
+
+
+class TestOllamaVersionIsRecorded:
+    """The server version changes inference output, so it belongs in the record.
+
+    Measured 2026-12-04 across 0.40.15 -> 0.40.21, engine pinned at temperature 0
+    and seed 42, same 490 prompts: 110 of 490 replies changed text and 35 judge
+    verdicts changed on byte-identical replies. Pinning holds within a version
+    and does not survive a bump across one. Same class of uncontrolled variable
+    as flash attention, and the same remedy: write it down.
+    """
+
+    def test_it_reads_the_version(self, monkeypatch):
+        class _R:
+            def raise_for_status(self):
+                pass
+
+            def json(self):
+                return {"version": "0.40.21"}
+
+        monkeypatch.setattr(pf.httpx, "get", lambda *a, **k: _R())
+        assert pf.ollama_version("http://localhost:11434") == "0.40.21"
+
+    def test_an_unreachable_server_is_none_not_a_crash(self, monkeypatch):
+        def _boom(*a, **k):
+            raise pf.httpx.ConnectError("refused")
+
+        monkeypatch.setattr(pf.httpx, "get", _boom)
+        assert pf.ollama_version("http://localhost:9") is None
+
+    @pytest.mark.parametrize("body", [["0.40.21"], "0.40.21", 42])
+    def test_a_non_object_body_is_none_not_a_crash(self, monkeypatch, body):
+        """A proxy or a wrong port can answer this path with a list or a string.
+
+        `.get` on those raises, and a version probe must never be the thing that
+        loses a whole eval record.
+        """
+
+        class _R:
+            def raise_for_status(self):
+                pass
+
+            def json(self):
+                return body
+
+        monkeypatch.setattr(pf.httpx, "get", lambda *a, **k: _R())
+        assert pf.ollama_version("http://localhost:11434") is None
+
+    def test_a_reply_without_a_version_is_none(self, monkeypatch):
+        class _R:
+            def raise_for_status(self):
+                pass
+
+            def json(self):
+                return {}
+
+        monkeypatch.setattr(pf.httpx, "get", lambda *a, **k: _R())
+        assert pf.ollama_version("http://localhost:11434") is None

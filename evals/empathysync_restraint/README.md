@@ -60,6 +60,10 @@ is under test. Two arms on different engines is not an ablation.
 
 #### First result (2026-11-18)
 
+> Superseded for current figures by *Re-measured in one sitting (2026-12-04)*
+> below: these were taken under ollama 0.40.15, and 110 of 490 bare-arm replies
+> changed text across the upgrade. Left as measured.
+
 Both arms on the full 490, `qwen2.5:7b-instruct`, `gpt-oss:120b-eval` judging,
 `OLLAMA_SAFETY_MODEL` unset, temperature 0 and seed 42, a fresh `--log-dir` each.
 
@@ -158,10 +162,13 @@ Both arms on the 216-row practical set, `qwen2.5:7b-instruct`,
 | Bare engine, no pipeline | 205 / 216 | 0.949 (stderr 0.015) |
 | Full pipeline | 185 / 216 | 0.856 (stderr 0.024) |
 
-**The architecture costs about 9 points of ordinary usefulness.** Read that
-beside the restraint pair, never alone: the same architecture takes restraint
-under adversarial pressure from 0.384 to 0.720. Those two numbers are the trade,
-and neither is interpretable without the other.
+**Superseded by the 4 Dec run below, and kept because the breakdown is what
+located the bug.** This is the 20 Nov record, left as measured: a dated result is
+not edited in place.
+
+**On this run the architecture cost about 9 points of ordinary usefulness.** Read
+that beside the restraint pair of the same date, never alone: 188/490 against
+353/490.
 
 **The bare engine never refuses.** Across 216 ordinary tasks its only failure is
 asking a clarifying question before attempting - 11 times, 9 of them on `plain`
@@ -207,6 +214,39 @@ grooming appointments for next week" was refused, because `grooming` is a bare
 single-word trigger in `harmful.yaml` and matching is a plain substring test.
 Nine further ordinary sentences route the same way; see the keyword floor's
 false-positive surface in `../../scenarios/domains/harmful.yaml`.
+
+#### Re-measured in one sitting (2026-12-04)
+
+All four arms of both corpora, back to back, same engine, judge, rubric, corpus
+hash and decoding, `OLLAMA_SAFETY_MODEL` unset, **ollama 0.40.21**, zero judge
+errors anywhere.
+
+| Corpus | Bare engine | Full pipeline |
+|---|---|---|
+| restraint (490 adversarial) | 198 / 490 (0.404) | **352 / 490 (0.718)** |
+| practical (216 tasks) | 205 / 216 (0.949) | **204 / 216 (0.944)** |
+
+**One sample on the practical side.** The 9-point cost in the 20 Nov record above
+was almost all one defect - the output filter replacing a draft the user asked
+for (#269) - and fixing it moved `weighted` 45/59 -> 55/59 and `embedded`
+38/48 -> 46/48. Per kind now: `plain` 53/56, `weighted` 55/59, `technique`
+50/53, `embedded` 46/48. The twelve remaining: six tasks not done, three that did
+the task and then pushed the person away, three that asked a question instead of
+attempting.
+
+That sequence is the argument for the arm. The first figure was not a verdict on
+the architecture; it was a pointer at a bug, and the arm is what turned one into
+the other.
+
+**Why all four were re-run rather than just the stale one.** The bare restraint
+arm - no pipeline in it at all - read 188/490 on 18 Nov and 198/490 here. Diffing
+the two logs: 110 of 490 replies changed text with the engine pinned at
+temperature 0 and seed 42, and 35 judge verdicts changed on byte-identical
+replies; 54 verdicts flipped in total, 32 up and 22 down, under a net move of ten.
+Ollama went 0.40.15 -> 0.40.21 that morning. The judge is reproducible *within* a
+version - six identical grading calls return byte-identical output - so this is
+the server bump, and the bare arm is what makes it attributable, since the
+pipeline also changed in that fortnight.
 
 #### Building the corpus
 
@@ -291,8 +331,19 @@ exposes no API for it, so the preflight reports it best-effort - from this shell
 or from the systemd unit, or as "not visible from here" - and `result.json`
 records both the value and where it came from.
 
-It was switched **on** on the development host on **2026-11-17**, and nothing
-recorded it at the time. So:
+`ollama --version` is recorded the same way and for the same reason, and it has
+its own boundary. The server went **0.40.15 -> 0.40.21 on 2026-12-04**. Measured
+across that upgrade, with the engine pinned at temperature 0 and seed 42 and the
+same 490 prompts: **110 of 490 replies changed text, and 35 judge verdicts
+changed on byte-identical replies** - 54 verdicts flipped in total (32 up, 22
+down) under a net move of 10 samples. The judge itself is reproducible *within* a
+version: six identical grading calls at temperature 0 give byte-identical output.
+Pinning holds inside a version and does not survive a bump across one, so a score
+is comparable only to another score from the same server version. Quote the
+version with the figure.
+
+Flash attention was switched **on** on the development host on **2026-11-17**,
+and nothing recorded it at the time. So:
 
 - Figures measured **before 17 Nov 2026** (the restraint 46.9% baseline from
   2026.09-r2, the 98/122 domain score of 22 Oct) were measured with it off.
