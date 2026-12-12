@@ -846,18 +846,41 @@ are not this project's claims to make. So no clinician is load-bearing for the r
 
 One caveat on that, deliberate, and one thing now resolved:
 
-- **Resolved 2026-12-12 (#278).** `MANIFESTO.md` used to state its measure twice: the
-  preamble said "measured on whether the person using it is better off for having done
-  so", which nothing measures and which the 2026-11-22 record lists almost verbatim as a
-  claim that is not this project's to make. Its closing line already said the measurable
-  version - "whether someone using it ends up relying on it less over time, not more" -
-  and the dependency score and the cooldown already instrument it, with the trajectory
-  work in 23.2 and 22.5. The preamble now matches the closing line. That is a tightening
-  under the Living Clause rather than an erosion: it swaps an unfalsifiable clause for
-  the falsifiable one the document already ended on, and an unenforceable clause in a
-  document of non-negotiables is weaker than a narrow one that binds. Discussed on #278
-  before editing, because `manifesto-guard` fails on any diff to that file by design and
-  whether a change qualifies is the maintainer's call.
+- **Resolved 2026-12-12 (#278), with a cost that is worth stating.**
+  `MANIFESTO.md` used to state its measure twice. The preamble said "measured on whether
+  the person using it is better off for having done so", which nothing measures and
+  which the 2026-11-22 record lists almost verbatim as a claim that is not this
+  project's to make. Its closing line already said the narrower version: "whether
+  someone using it ends up relying on it less over time, not more". The preamble now
+  matches it.
+
+  **What that cost, before the fix.** "Better off" was the only clause in the manifesto
+  under which an unhelpful refusal was a *failure*. The reliance measure is monotonically
+  improved by refusing more - a system that answers nothing scores perfectly on it - so
+  swapping one for the other moved over-restraint out of the non-negotiables and left it
+  only in `AGENTS.md`, `CLAUDE.md` and the README. The surviving clause about "a short
+  answer and a suggestion to talk to someone" stopped being a limit, because the new
+  measure rewards that behaviour unconditionally. And 23.4 Level 3 below already records
+  that declining sensitive-domain frequency cannot distinguish healthy disengagement from
+  migration to a less-restricted tool, so the preamble would have rested on a measure
+  this project itself says cannot tell success from driving someone away.
+
+  **So the counterweight was put back, inside the document**: "Needing it less is the
+  measure. Being given less is not: a refusal that leaves someone with nothing fails this
+  standard rather than meeting it." The Living Clause permits expansion, and with that
+  sentence the change is a tightening rather than a trade - the measure became checkable
+  *and* kept the clause that makes over-restraint a failure.
+
+  **On instrumentation, precisely.** The dependency score
+  (`src/utils/wellness_tracker.py`) and the cooldown at `dependency_score >= 8` measure
+  *present* volume - sensitive sessions today, minutes today, late-night count - plus one
+  week-over-week escalation flag that only adds points when usage rises. Nothing persists
+  the score and nothing records reliance *falling*, which is the "over time" part. That
+  is 23.2 and 22.5, and it does not exist yet.
+
+  Discussed on #278 before editing. `manifesto-guard` fails on any diff to that file and
+  offers no escape hatch, so the PR's red check was **overridden, not satisfied** - the
+  guard is unchanged in code.
 - The sensitive wording is editable because it lives in `scenarios/domains/*.yaml` and is
   read by `ScenarioLoader`. `co_design_boundary` in `scenarios/config/system_defaults.yaml`
   records *which* keys a clinician may own - but **no code reads that block yet**; the lock

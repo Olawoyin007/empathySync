@@ -11,6 +11,9 @@ empathySync is not optimised for engagement, control, or revenue. It is measured
 on whether the person using it ends up relying on it less over time, including
 when that means a short answer and a suggestion to talk to someone.
 
+Needing it less is the measure. Being given less is not: a refusal that leaves
+someone with nothing fails this standard rather than meeting it.
+
 ---
 
 ## Core Principles
