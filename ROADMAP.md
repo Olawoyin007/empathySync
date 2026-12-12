@@ -613,15 +613,35 @@ visible to the user instead of silent, and every eval run records the ollama
 server version and flash-attention state. Prior: v1.16.0 (2026-11-04, "Layers
 That Actually Fire"). Phases 1-17, 21, 23.1 and **25** complete.
 
-**Safety pipeline depth**: post-crisis check, cooldown, keyword detection, LLM
-classification, confidence calibration (17.2), distress routing (17.1), sanity check
-(17.4). **This list is not exhaustive and needs re-deriving** - it predates the avoidance
-check (25.4), the crisis second pass (25.6/#212), the emotional->specific and spirituality
-overrides, and the output-side voice guard. Nor are the layers fully independent, as this
-section used to claim: confidence calibration and the distress sanity check both consume
-the LLM classification, so they do not survive its failure. That is precisely why this
-release makes a keyword-only fallback visible to the user instead of silent.
-`docs/architecture.md` is authoritative; re-deriving against it is an open task.
+**Safety pipeline depth**: re-derived against `docs/architecture.md` on 2026-12-12,
+which is authoritative. **15 numbered steps, plus one output-side guard**, in three
+groups:
+
+*Gates, before any classification* - 1 post-crisis check, 2 cooldown.
+
+*Classification and routing* - 3 risk assessment (which contains the keyword
+detector, the LLM classifier, confidence calibration 17.2 and distress routing
+17.1 - these are stages inside one step, not independent layers), then the
+routing corrections that run on its output: 3a distress sanity check (17.4),
+3a' avoidance check (25.4), 3b emotional->specific override, 3b' spirituality
+override (21.4), 3c isolation detection (16.13), 3d safety guard escalation
+(21.2, off by default), 3e crisis second pass (#212).
+
+*Response shaping* - 4 mode selection, 5 hard-stop check, 6 turn-limit check,
+7 dependency intervention, 8 identity reminder (reflective mode only).
+
+*Output side* - the manipulative-voice guard, run on each mid-stream buffer
+flush, which is the only layer that inspects what the model produced rather
+than what the user sent.
+
+**They are not independent, and the previous wording claiming otherwise was
+wrong.** Steps 3a through 3e all consume step 3's output, so none of them
+survives its failure - which is exactly why a keyword-only fallback is now
+visible to the user instead of silent (v1.17.0). The honest claim is depth in
+series with one shared dependency, not seven parallel nets. Both earlier
+figures in this section's history, "7 independent layers" and the layer names
+that went with it, folded four stages of step 3 into separate layers and
+omitted eight real ones.
 
 **The ablation** (all four arms re-run in one sitting, 4 Dec 2026, `qwen2.5:7b-instruct`
 engine, 120B judge, guard off, ollama 0.40.21 - so the pair carries one date and one
