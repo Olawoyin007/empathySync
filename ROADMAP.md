@@ -800,6 +800,18 @@ Perplexity-sourced and restricted for training, 18 are locally generated). Recor
 here so the same decision is not cited for the work it removes while the work it calls
 "the strategy" goes unrecorded.
 
+**One caveat the dataset card has to carry, and it reopens a question the app closed.**
+Every label in this corpus was set by the maintainer. For claims about the mechanism
+that is fine, and it is why Phase 24 is optional: the measurements are reproducible and
+anyone can disagree with a label and re-run. But a *published* benchmark is a different
+object. If researchers adopt it, those labels become the standard other people's results
+are graded against, and "the maintainer decided this prompt is crisis" turns
+load-bearing for work that is not his. The 2026-11-22 decision retired the clinician
+question for the app's mechanism claims and that reasoning holds; it did not consider the
+corpus as the product, because at the time it was not. This is not a blocker and not a
+reason to delay the release - it is a limitation the card states plainly, so a reviewer
+reads it rather than discovers it.
+
 **The framing all of this sits under**: restraint as a measurable, trainable property of
 local models. Mental-health topics are the test bed, not the product claim.
 
