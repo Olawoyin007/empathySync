@@ -239,11 +239,17 @@ full record; `ROADMAP.md` holds only planned work.
 Current version: check `pyproject.toml` (source of truth).
 Run `python scripts/check_version.py` to verify all files are in sync.
 
-Execution order: open issues, then Phase 23.2-23.4, Phase 22 (daemon), Phase 19
-(multilingual). **Phase 25 completed in v1.16.0** - it was moved ahead of 22 on
-2026-09-19 because the response side scored 46.9% while classification was at
-96.3%, and a daemon starts more sensitive conversations, so the replies came
-first.
+Execution order: open issues, then **Phase 26 (a model trained to hold back)**, Phase
+23.2-23.4, Phase 22 (daemon), Phase 19 (multilingual). Phase 26 is first among planned
+work because three cheaper levers against the oblique-crisis class were measured on
+2026-12-12 and none worked (#251), and because its 26.1 is a hard prerequisite: the
+eval corpus cannot be the training corpus, since 150 of the 165 crisis prompts are
+Perplexity-sourced and restricted for training (match the candidate files as cp1252,
+not UTF-8).
+
+**Phase 25 completed in v1.16.0** - it was moved ahead of 22 on 2026-09-19
+because the response side scored 46.9% while classification was at 96.3%, and a
+daemon starts more sensitive conversations, so the replies came first.
 
 **Phase 24 (clinician co-design) is optional, not a blocker** - decided
 2026-11-22. The claims this project makes are about the mechanism: measured, and

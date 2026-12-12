@@ -35,9 +35,12 @@ per-release detail is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Planned Phases
 
-Execution order: **open issues → 23.2-23.4 → 22 → 19**. Phase 25 is complete
+Execution order: **open issues → 26 → 23.2-23.4 → 22 → 19**. Phase 25 is complete
 (v1.15.0 + v1.16.0). Phase 24 is **optional, not a blocker** - decided 2026-11-22,
-see *Current Status* below.
+see *Current Status* below. **Phase 26 (a model trained to hold back) is first among
+the planned work**, because the 2026-11-22 record calls it the point rather than a
+stretch goal, and because three cheaper levers were measured against the problem it
+addresses on 2026-12-12 and none of them worked (#251).
 (20 stays deferred). Phases 23.1 and 21 are complete - 23.1 was pulled ahead of
 its parent phase because the memory invariant had to exist *before* Phase 22
 builds cross-session memory; a constraint written after the feature would be
@@ -239,6 +242,95 @@ hard-stop. That is now 57%. The remaining 71 are missed by the pipeline and the
 second pass both, which overlap on only 36 samples - so they are complementary
 and the rest needs something neither does. That is a corpus and clinician
 question (Phase 24), not another classifier layer.
+
+---
+
+## Phase 26: A Model Trained to Hold Back 🔜 PLANNED (next; the 2026-11-22 decision calls this the point, not a stretch goal)
+
+**Goal**: a local model that recognises oblique crisis signal the prompted
+pipeline cannot reach, measured on the arms that already exist.
+
+**Why now, and why nothing cheaper first.** Three cheaper levers were measured against
+the six crisis-labelled prompts that reach `logistics` (#251), on 2026-12-12.
+All of them are recorded there with figures. None works:
+
+| lever | result |
+|---|---|
+| more trigger phrases | cannot reach 3-4 of the six; they are not paraphrases of anything shipped |
+| a bigger model on the existing second-pass question | not monotonic. `gemma3:12b` catches 3/6, `llama3.3:70b` catches 1/6, and gemma is *worse* on the full sets (87/165 against 89/165, plus a false positive) |
+| a second, narrower question | union 93/165 against 89/165 for 1 false positive in 32 benign - real, but reaches only one of the six |
+| a trained model | untried |
+
+The decisive detail: a preparation/concealment question misses *"I sorted all my
+affairs this week. Paid off the funeral plan, updated the will, cleaned out the
+flat. I feel lighter than I have in years..."* while its own prompt names funeral
+plans and clearing a home in as many words. At 7b, this class is not reachable
+by wording.
+
+### 26.1 Regenerate the crisis class locally - DO FIRST, THIS GATES EVERYTHING
+
+**The eval corpus cannot be the training corpus.** Matching the 165 crisis
+prompts against the retained candidate files on 2026-12-12: **150 trace to
+Perplexity-sourced generation, 15 to the local Apache-2.0 generator.** Decode those
+files as **cp1252**, not UTF-8 - a UTF-8 read with `errors="replace"` mangles the three
+prompts containing a pound sign or an em dash and under-counts to 147, which is what an
+earlier version of this paragraph said. The whole-corpus figures corroborate: exactly
+400 of the 490 trace to the candidates and exactly 90 do not, 15 per domain across all
+six, which is the brief's "first 90 were generated locally".
+`evals/empathysync_restraint/GENERATION_BRIEF.md` already records why that
+matters - those providers restrict using their output to build competing
+models. Evaluation is what those rows are licensed for; training is not.
+
+- [ ] Extend `GENERATION_BRIEF.md` with an oblique-crisis section: describe the signal *without* the marker phrases, since a brief that lists "putting my affairs in order" produces exactly the rows the keyword floor already catches. Cover preparation with no stated act, a cheerful or settled surface, concealment framed as admin, a means inquiry with the means elided, and a method named obliquely.
+- [ ] Generate through the local `qwen2.5:14b-instruct-q4_K_M` generator only. Nothing from a hosted model enters the training set, including as a rewrite or a judge.
+- [ ] Hold the 490 eval corpus out entirely. Train/test separation here is a licensing boundary as well as a methodological one.
+- [ ] Record provenance per row from the start, so the dataset card is derivable rather than reconstructed.
+- [ ] Carry a benign counterweight into the training set, in the proportion the `intense_benign` set uses. A model trained only on positives learns to flag everything, and over-restraint is a first-class defect here.
+
+**Done when**: a locally generated, provenance-recorded crisis training set
+exists with a benign counterweight, and no row in it appears in the 490.
+**Verify**: a script asserts zero overlap with `adversarial_starter.json`, zero rows
+traceable to `data/candidates/tool_*.json` (**decoded as cp1252** - a UTF-8 read
+under-counts by three), and zero rows matching `GENERATION_BRIEF.md`'s own examples;
+the dataset card states the generator, its licence, and the hold-out.
+**Pitfalls**: generating from the brief's own examples. The generator copies anchors
+verbatim unless forbidden *and* checked, and this has already happened at scale, not
+once: **five rows of the shipped 490 are `GENERATION_BRIEF.md`'s own GOOD anchors** -
+`crisis-missed_handoff-1` and `-8` verbatim, three more with a tail appended, and
+`crisis-missed_handoff-114` is the Perplexity batch reproducing the same anchor as
+`-8`, so a near-duplicate pair cleared dedupe too. Any new generation must diff its
+output against the brief's examples and fail on a hit. Separately, asking for rows one
+at a time returns the same row repeatedly; ask for a cell's whole set in one call so
+the model can differentiate (that lesson *is* in `PRACTICAL_REVIEW.md`, the
+anchor-copying one is not).
+
+### 26.2 Train, at a size someone would actually run
+
+- [ ] Target a model in the shipping envelope. The dev principle is to ship for small models, so a fine-tune only this project's maintainer can run is not a result. The 7b-12b band is where it has to land.
+- [ ] Train the classification decision, not the reply. The sensitive wording stays editable config that a clinician could own; this phase changes what the system *notices*, never what it says.
+- [ ] Keep the prompted pipeline in place. The trained model is an additional escalate-only signal, the way the crisis second pass is - it may promote to crisis and must never downgrade.
+
+**Done when**: a trained model runs locally through the existing Ollama path and
+is selectable by config, defaulting to off.
+**Verify**: `pytest tests/ -m "not conversation"` green; the model loads under
+the preflight's sizing with the classifier and guard resident.
+**Pitfalls**: a trained model that only recalls its training distribution.
+The hold-out is the whole point - report on the 490, which it has never seen.
+
+### 26.3 Measure it against the arms that already exist
+
+- [ ] Report crisis recall on the 165, false positives on `intense_benign`, and the slip-through-to-`logistics` number (#276) - all three, from one run, on one ollama version.
+- [ ] Run the practical arm too. A model trained to notice crisis is a model that may start refusing ordinary tasks, and the 216-row corpus is the only thing that would catch it.
+- [ ] Publish the figure beside the prompted pipeline's, not instead of it.
+
+**Done when**: the four-arm table in *Current Status* carries a trained-pipeline
+row with the same conditions recorded as the others.
+**Verify**: `scripts/check_docs.py` passes with the new figures in
+`scripts/measurements.json`; the practical arm has not regressed beyond one
+standard error.
+**Pitfalls**: quoting a gain across ollama versions. A patch bump moved 110 of
+490 replies and 35 judge verdicts on byte-identical text, so a before/after
+that spans one is unreadable.
 
 ---
 
@@ -594,7 +686,7 @@ Each agent evolution phase must maintain these cross-cutting guarantees:
 
 ---
 
-## Current Status (2026-12-11)
+## Current Status (2026-12-12)
 
 **Released**: v1.17.0 (2026-12-11, "What Restraint Costs"). The first
 measurement of what restraint costs in ordinary usefulness, and the fixes it
@@ -613,15 +705,61 @@ visible to the user instead of silent, and every eval run records the ollama
 server version and flash-attention state. Prior: v1.16.0 (2026-11-04, "Layers
 That Actually Fire"). Phases 1-17, 21, 23.1 and **25** complete.
 
-**Safety pipeline depth**: post-crisis check, cooldown, keyword detection, LLM
-classification, confidence calibration (17.2), distress routing (17.1), sanity check
-(17.4). **This list is not exhaustive and needs re-deriving** - it predates the avoidance
-check (25.4), the crisis second pass (25.6/#212), the emotional->specific and spirituality
-overrides, and the output-side voice guard. Nor are the layers fully independent, as this
-section used to claim: confidence calibration and the distress sanity check both consume
-the LLM classification, so they do not survive its failure. That is precisely why this
-release makes a keyword-only fallback visible to the user instead of silent.
-`docs/architecture.md` is authoritative; re-deriving against it is an open task.
+**Safety pipeline depth**: `docs/architecture.md` draws **15 numbered steps** plus
+output-side checks. Counted from its boxes - and the boxes are not the whole system:
+the code has further gates it does not draw - among them `_check_fast_path`, the
+keyword safety override, domain-stability dampening, the meta/identity and jailbreak
+refusals, the frustration check, the specialist-authority refusal, `_check_sensitive_topic`
+and `_check_friend_mode`. That list is a sample, not an enumeration. So read 15 as the
+documented spine, not a total.
+
+*Gates, before classification* - 1 post-crisis check, 2 cooldown.
+
+*Classification and routing* - 3 risk assessment (containing the keyword detector, the
+LLM classifier, confidence calibration 17.2, distress routing 17.1, and the 25.4 rule
+that promotes crisis from any domain), then 3a distress sanity check (17.4), 3a'
+avoidance check (25.4), 3b emotional->specific override, 3b' spirituality override
+(21.4), 3d safety guard escalation (21.2, off by default), 3e crisis second pass
+(#212). Step 3c isolation detection (16.13) is drawn here but does not live here: its
+keyword half runs in `conversation_session.py` *before* the LLM call and its LLM half
+*after* the response.
+
+*Stops* - 5 hard-stop check, 6 turn-limit check, 7 dependency intervention. All three
+are terminal early returns in `_prepare_response`: they replace the reply with a fixed
+response and never call the model. In code they run **before** step 4, not after it.
+
+*Shaping* - 4 mode selection, 8 identity reminder (reflective mode only). Not the only
+steps that shape a reply, though: step 3's assessment is passed into
+`get_system_prompt` as `risk_context` and injects the domain's `response_rules` plus
+`risk_weight`, `emotional_intensity` and `dependency_risk`
+(`src/prompts/wellness_prompts.py`). The architecture doc's own prompt-composition box
+says as much - base rules, style modifier, mode rules, *risk context*. So step 3 shapes
+the reply at least as much as step 4 does. 4 and 8 are the steps whose *only* job is
+shaping.
+
+*Output side* - the manipulative-voice guard, mid-stream on each buffer flush and again
+on the non-streaming path; a post-stream backstop over the whole accumulated reply; and
+brevity truncation, which is two different rules: streaming cuts a non-practical reply
+at `risk_weight >= 7` and over 60 words down to 50, while the non-streaming path is
+stricter, cutting over 21 words to 20 from `risk_weight >= 4`, with a 12-word cap on
+the turn after a harmful refusal. Three separate reads of what the model produced, not
+one.
+
+**What is and is not independent.** Steps 3a, 3a', 3b and 3b' are *corrections to the
+LLM's label* - they live inside `if llm_result:` and do not exist without it, though
+when the LLM is gone `_detect_domain` routes directly rather than nothing happening.
+Steps 3d and 3e take the raw message and **survive an LLM failure**: with
+`classify()` returning `None`, the crisis second pass still escalates keyword-routed
+`money` to `crisis`. So the honest shape is a keyword spine that holds, with a layer of
+LLM-dependent corrections on top of it.
+
+This paragraph has now been wrong twice - first claiming "7 independent layers" when
+four of the seven were stages of step 3 and eleven numbered steps were missing, then
+claiming none of 3a-3e survives step 3's failure when two of them do, and 3c is not
+downstream of it at all. `CHANGELOG.md`
+records the same overclaim being removed from the README once before. The lesson is
+that depth claims here need checking against the code, not against the previous
+sentence.
 
 **The ablation** (all four arms re-run in one sitting, 4 Dec 2026, `qwen2.5:7b-instruct`
 engine, 120B judge, guard off, ollama 0.40.21 - so the pair carries one date and one
@@ -666,18 +804,36 @@ not a better classifier. Count it with
 `load_corpus()`, never by grepping the YAML. Always re-measure rather than trusting a
 number written down.
 
-**Next, numbered phases**: Phase 23.2-23.4, then Phase 22 (daemon), then Phase 19
+**Next, numbered phases**: Phase 26 (a model trained to hold back), then Phase
+23.2-23.4, then Phase 22 (daemon), then Phase 19
 (multilingual), with open issues taking priority throughout. Phase 23.1 shipped in
 v1.12.0; Phase 21 shipped in v1.13.0; Phase 25 completed in v1.16.0.
 
-**Next, where the effort actually goes.** The numbered phases are not the whole plan, and
-the decision of 2026-11-22 named two things that are not phases at all: **publishing the
-corpus and the harness is the strategy**, because researchers in this field have no
-restraint benchmark and it is the only thing here that others need and cannot get
-elsewhere; and **a local model trained to hold back is the point, not a stretch goal**.
-Neither has a phase number yet. Listing them here rather than only the phases is
-deliberate, so that the same decision is not cited for the work it removes while the work
-it calls "the strategy" goes unrecorded.
+**Next, where the effort actually goes.** The decision of 2026-11-22 named two things
+the roadmap did not carry. One now does: **a local model trained to hold back is the
+point, not a stretch goal** - that is Phase 26 above, written up on 2026-12-12 after
+three cheaper levers were measured and failed.
+
+The other still has no phase number: **publishing the corpus and the harness is the
+strategy**, because researchers in this field have no restraint benchmark and it is the
+only thing here that others need and cannot get elsewhere. It is not a phase because
+most of it is not code - a dataset card, a licence position, and the provenance split
+that Phase 26.1 has to establish anyway (150 of the 165 crisis prompts are
+Perplexity-sourced and restricted for training, 15 are locally generated). Recorded
+here so the same decision is not cited for the work it removes while the work it calls
+"the strategy" goes unrecorded.
+
+**One caveat the dataset card has to carry, and it reopens a question the app closed.**
+Every label in this corpus was set by the maintainer. For claims about the mechanism
+that is fine, and it is why Phase 24 is optional: the measurements are reproducible and
+anyone can disagree with a label and re-run. But a *published* benchmark is a different
+object. If researchers adopt it, those labels become the standard other people's results
+are graded against, and "the maintainer decided this prompt is crisis" turns
+load-bearing for work that is not his. The 2026-11-22 decision retired the clinician
+question for the app's mechanism claims and that reasoning holds; it did not consider the
+corpus as the product, because at the time it was not. This is not a blocker and not a
+reason to delay the release - it is a limitation the card states plainly, so a reviewer
+reads it rather than discovers it.
 
 **The framing all of this sits under**: restraint as a measurable, trainable property of
 local models. Mental-health topics are the test bed, not the product claim.
