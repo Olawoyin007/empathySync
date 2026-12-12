@@ -8,8 +8,8 @@ a choice. This project exists to hold one outcome:
 **Preservation of human agency in the presence of machine intelligence.**
 
 empathySync is not optimised for engagement, control, or revenue. It is measured
-on whether the person using it is better off for having done so, including when
-that means a short answer and a suggestion to talk to someone.
+on whether the person using it ends up relying on it less over time, including
+when that means a short answer and a suggestion to talk to someone.
 
 ---
 

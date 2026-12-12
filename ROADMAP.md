@@ -844,13 +844,20 @@ them. It does not claim a therapeutic effect - that the sensitive wording is cli
 appropriate, that the handoff helps a person in distress, or that anyone is left better off
 are not this project's claims to make. So no clinician is load-bearing for the roadmap.
 
-Two caveats on that, both deliberate:
+One caveat on that, deliberate, and one thing now resolved:
 
-- `MANIFESTO.md` still says empathySync "is measured on whether the person using it is
-  better off for having done so". Nothing in the repo measures that, so the line is a
-  standing contradiction of the paragraph above. It predates the decision, `MANIFESTO.md`
-  is CODEOWNERS-locked and CI-blocked, and resolving it is an open task rather than
-  something to quietly edit.
+- **Resolved 2026-12-12 (#278).** `MANIFESTO.md` used to state its measure twice: the
+  preamble said "measured on whether the person using it is better off for having done
+  so", which nothing measures and which the 2026-11-22 record lists almost verbatim as a
+  claim that is not this project's to make. Its closing line already said the measurable
+  version - "whether someone using it ends up relying on it less over time, not more" -
+  and the dependency score and the cooldown already instrument it, with the trajectory
+  work in 23.2 and 22.5. The preamble now matches the closing line. That is a tightening
+  under the Living Clause rather than an erosion: it swaps an unfalsifiable clause for
+  the falsifiable one the document already ended on, and an unenforceable clause in a
+  document of non-negotiables is weaker than a narrow one that binds. Discussed on #278
+  before editing, because `manifesto-guard` fails on any diff to that file by design and
+  whether a change qualifies is the maintainer's call.
 - The sensitive wording is editable because it lives in `scenarios/domains/*.yaml` and is
   read by `ScenarioLoader`. `co_design_boundary` in `scenarios/config/system_defaults.yaml`
   records *which* keys a clinician may own - but **no code reads that block yet**; the lock
