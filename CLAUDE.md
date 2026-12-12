@@ -241,10 +241,11 @@ Run `python scripts/check_version.py` to verify all files are in sync.
 
 Execution order: open issues, then **Phase 26 (a model trained to hold back)**, Phase
 23.2-23.4, Phase 22 (daemon), Phase 19 (multilingual). Phase 26 is first among planned
-work because four cheaper levers against the oblique-crisis class were measured on
+work because three cheaper levers against the oblique-crisis class were measured on
 2026-12-12 and none worked (#251), and because its 26.1 is a hard prerequisite: the
-eval corpus cannot be the training corpus, since 147 of the 165 crisis prompts are
-Perplexity-sourced and restricted for training.
+eval corpus cannot be the training corpus, since 150 of the 165 crisis prompts are
+Perplexity-sourced and restricted for training (match the candidate files as cp1252,
+not UTF-8).
 
 **Phase 25 completed in v1.16.0** - it was moved ahead of 22 on 2026-09-19
 because the response side scored 46.9% while classification was at 96.3%, and a
