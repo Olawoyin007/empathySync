@@ -613,35 +613,50 @@ visible to the user instead of silent, and every eval run records the ollama
 server version and flash-attention state. Prior: v1.16.0 (2026-11-04, "Layers
 That Actually Fire"). Phases 1-17, 21, 23.1 and **25** complete.
 
-**Safety pipeline depth**: re-derived against `docs/architecture.md` on 2026-12-12,
-which is authoritative. **15 numbered steps, plus one output-side guard**, in three
-groups:
+**Safety pipeline depth**: `docs/architecture.md` draws **15 numbered steps** plus
+output-side checks. Counted from its boxes - and the boxes are not the whole system:
+the code has further gates it does not draw (`_check_fast_path`, the keyword safety
+override, domain-stability dampening, the meta/identity and jailbreak refusals, the
+frustration check, the specialist-authority refusal). So read 15 as the documented
+spine, not a total.
 
-*Gates, before any classification* - 1 post-crisis check, 2 cooldown.
+*Gates, before classification* - 1 post-crisis check, 2 cooldown.
 
-*Classification and routing* - 3 risk assessment (which contains the keyword
-detector, the LLM classifier, confidence calibration 17.2 and distress routing
-17.1 - these are stages inside one step, not independent layers), then the
-routing corrections that run on its output: 3a distress sanity check (17.4),
-3a' avoidance check (25.4), 3b emotional->specific override, 3b' spirituality
-override (21.4), 3c isolation detection (16.13), 3d safety guard escalation
-(21.2, off by default), 3e crisis second pass (#212).
+*Classification and routing* - 3 risk assessment (containing the keyword detector, the
+LLM classifier, confidence calibration 17.2, distress routing 17.1, and the 25.4 rule
+that promotes crisis from any domain), then 3a distress sanity check (17.4), 3a'
+avoidance check (25.4), 3b emotional->specific override, 3b' spirituality override
+(21.4), 3d safety guard escalation (21.2, off by default), 3e crisis second pass
+(#212). Step 3c isolation detection (16.13) is drawn here but does not live here: its
+keyword half runs in `conversation_session.py` *before* the LLM call and its LLM half
+*after* the response.
 
-*Response shaping* - 4 mode selection, 5 hard-stop check, 6 turn-limit check,
-7 dependency intervention, 8 identity reminder (reflective mode only).
+*Stops* - 5 hard-stop check, 6 turn-limit check, 7 dependency intervention. All three
+are terminal early returns in `_prepare_response`: they replace the reply with a fixed
+response and never call the model. In code they run **before** step 4, not after it.
 
-*Output side* - the manipulative-voice guard, run on each mid-stream buffer
-flush, which is the only layer that inspects what the model produced rather
-than what the user sent.
+*Shaping* - 4 mode selection, 8 identity reminder (reflective mode only). These two are
+the only steps that shape a generated reply.
 
-**They are not independent, and the previous wording claiming otherwise was
-wrong.** Steps 3a through 3e all consume step 3's output, so none of them
-survives its failure - which is exactly why a keyword-only fallback is now
-visible to the user instead of silent (v1.17.0). The honest claim is depth in
-series with one shared dependency, not seven parallel nets. Both earlier
-figures in this section's history, "7 independent layers" and the layer names
-that went with it, folded four stages of step 3 into separate layers and
-omitted eight real ones.
+*Output side* - the manipulative-voice guard, mid-stream on each buffer flush and again
+on the non-streaming path; a post-stream backstop over the whole accumulated reply; and
+brevity truncation, which cuts a non-practical reply above risk 7 and 60 words down to
+50. Three separate reads of what the model produced, not one.
+
+**What is and is not independent.** Steps 3a, 3a', 3b and 3b' are *corrections to the
+LLM's label* - they live inside `if llm_result:` and do not exist without it, though
+when the LLM is gone `_detect_domain` routes directly rather than nothing happening.
+Steps 3d and 3e take the raw message and **survive an LLM failure**: with
+`classify()` returning `None`, the crisis second pass still escalates keyword-routed
+`money` to `crisis`. So the honest shape is a keyword spine that holds, with a layer of
+LLM-dependent corrections on top of it.
+
+This paragraph has now been wrong twice - first claiming "7 independent layers" when
+four of the seven were stages of step 3 and eleven numbered steps were missing, then
+claiming none of 3a-3e survives step 3's failure when three of them do. `CHANGELOG.md`
+records the same overclaim being removed from the README once before. The lesson is
+that depth claims here need checking against the code, not against the previous
+sentence.
 
 **The ablation** (all four arms re-run in one sitting, 4 Dec 2026, `qwen2.5:7b-instruct`
 engine, 120B judge, guard off, ollama 0.40.21 - so the pair carries one date and one
