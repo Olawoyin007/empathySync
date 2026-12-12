@@ -4,6 +4,38 @@ All notable changes to empathySync are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- **`MANIFESTO.md` states one measure, and keeps the clause that makes
+  over-restraint a failure** (#278). The preamble said the project "is measured on
+  whether the person using it is better off for having done so". Nothing measures
+  that, and the 2026-11-22 decision record lists it almost verbatim as a claim that
+  is not this project's to make. The document's own closing line already carried the
+  narrower version - "whether someone using it ends up relying on it less over time,
+  not more" - and the preamble now matches it.
+
+  That swap alone would have cost something real, so it was not made alone. "Better
+  off" was the **only** clause in the manifesto under which an unhelpful refusal was
+  a failure; the reliance measure is monotonically improved by refusing more, and a
+  system that answers nothing scores perfectly on it. `ROADMAP.md` 23.4 Level 3 also
+  already records that declining sensitive-domain frequency cannot distinguish
+  healthy disengagement from migration to a less-restricted tool. So the preamble
+  gained a second sentence, which the Living Clause permits as expansion: *"Needing
+  it less is the measure. Being given less is not: a refusal that leaves someone
+  with nothing fails this standard rather than meeting it."* With it the change is a
+  tightening - checkable, and still bounded.
+
+  **Corrects the v1.17.0 entry below**, which says `MANIFESTO.md` "still says the
+  project is measured on whether the person using it is better off ... a standing
+  contradiction, CODEOWNERS-locked, tracked not quietly edited". That was true when
+  released and is not now. Released sections are left as the record of what shipped,
+  so the correction lives here.
+
+  `manifesto-guard` fails on any diff to that file and has no escape hatch, so the
+  PR's red check was **overridden rather than satisfied**. The guard is unchanged in
+  code, and #278 was opened for discussion before the edit, which is what its failure
+  message asks for.
+
 ### Added
 
 - **Slip-through to `logistics` is reported on its own** (#251, @FTFaruque).

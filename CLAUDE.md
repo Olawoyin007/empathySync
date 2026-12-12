@@ -264,7 +264,10 @@ that block yet** - CODEOWNERS on `crisis.yaml` is the lock that works today.
 Three consequences that bind coding decisions: "no clinician has reviewed the
 wording" stays in the README; over-restraint is a first-class defect, since a
 system that refuses to help with a dog is failing at the thing the project does
-claim; and `MANIFESTO.md` still says the project "is measured on whether the
-person using it is better off", which nothing measures - it is a known
-contradiction, CODEOWNERS-locked, not to be quietly edited. Full reasoning in
-`ROADMAP.md` *Current Status*.
+claim; and `MANIFESTO.md` now states one measure rather than two - "ends up
+relying on it less over time", matching its own closing line (#278, 2026-12-12).
+It also now says "Needing it less is the measure. Being given less is not",
+which is what keeps over-restraint a failure inside the non-negotiables - the
+old "is better off" clause was the only thing doing that, and the reliance
+measure alone is improved by refusing more. `manifesto-guard` was overridden for
+that PR, not satisfied. Full reasoning in `ROADMAP.md` *Current Status*.
