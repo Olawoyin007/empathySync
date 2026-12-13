@@ -478,6 +478,14 @@ class RiskClassifier:
             result["llm_confidence"] = llm_result.get("confidence", 0.0)
             result["distress_level"] = llm_result.get("distress_level", "none")
             result["distress_present"] = llm_result.get("distress_present", False)
+            # Phase 16.13, issue #279: the LLM half of isolation detection is read
+            # by ConversationSession from last_risk_assessment. It was computed and
+            # validated in the classifier, then dropped here while its five sibling
+            # fields were copied, so the consumer's .get(..., "none") always took
+            # the default and connection steering could only ever be triggered by
+            # the keyword fast-path. Same shape as the voice guard before #177.
+            result["isolation_level"] = llm_result.get("isolation_level", "none")
+            result["isolation_detected"] = llm_result.get("isolation_detected", False)
 
             # Phase 17.2: Flag low-confidence results on sensitive domains for policy transparency.
             # WellnessGuide reads this flag and logs a policy_event so the user

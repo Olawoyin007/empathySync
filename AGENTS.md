@@ -100,11 +100,10 @@ describing their change, and the same in the release body. Not for bots.
   cache and the write-gate state.
 - Editing `MANIFESTO.md`. It is maintainer-owned and has a CI guard
   (`manifesto-guard`), so this fails the build rather than the review.
-
-`scenarios/domains/crisis.yaml` is different and worth knowing precisely: it is
-listed in CODEOWNERS, but the branch ruleset has `require_code_owner_review`
-off, so nothing automatically blocks a change to it. Treat it as the
-maintainer's file and say in the PR that you touched it.
+- Editing `scenarios/domains/crisis.yaml`. It is in CODEOWNERS and the branch
+  ruleset now has `require_code_owner_review` **on** (enabled 2026-12-12), so a
+  PR touching it cannot merge without the maintainer's review. That is a review
+  gate rather than a failing job, but it blocks the merge either way.
 
 ## Scope
 
