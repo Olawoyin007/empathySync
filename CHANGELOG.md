@@ -27,9 +27,19 @@ All notable changes to empathySync are documented here.
   a test, because every test asked whether the producer produced rather than
   whether the consumer could see it. So the regression test is written from the
   consumer's side, and its last case is a negative invariant over the whole
-  hand-off - a field added to the classifier's return and not copied across fails
-  it, which is exactly how this happened. Five tests, all five fail without the
-  fix.
+  hand-off. That invariant **derives** the expected field set by parsing
+  `_validate_classification`'s own `return {...}` with `ast`, rather than naming
+  the fields in a list: a hand-written list catches the removal of a field
+  someone remembered and misses the next one added and forgotten, which is
+  exactly how this happened, so the list would have been the same mistake in test
+  form. Verified by adding a key to the classifier's return and watching it fail.
+  Five tests, all five fail without the fix.
+
+  `docs/architecture.md`'s step 3c now says which half runs where - keyword
+  fast-path before the reply, LLM half after it, read off
+  `last_risk_assessment` on the following turn - because the box drew one step
+  where there are two, in two different files, which is part of why half of it
+  could sit dead.
 
 ### Changed
 

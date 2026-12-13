@@ -179,12 +179,22 @@ User Input
     ▼
 ┌─────────────────────────────────────────────┐
 │  3c. ISOLATION DETECTION (Phase 16.13)      │
-│     Keyword fast-path (34 phrases):         │
+│     DRAWN HERE, RUNS IN TWO PLACES - this   │
+│     box is a summary, not a pipeline step.  │
+│                                             │
+│     Keyword fast-path (34 phrases), in      │
+│     conversation_session BEFORE the reply:  │
 │     "there is no one", "I have nobody"...   │
 │     → activates ConnectionSteering state    │
-│     LLM also returns isolation_level field: │
-│     none / passive / active                 │
+│                                             │
+│     LLM half, AFTER the reply: the          │
+│     classifier returns isolation_level,     │
+│     none / passive / active, and            │
+│     conversation_session reads it off       │
+│     last_risk_assessment on the next turn.  │
 │     passive/active → activates next turn    │
+│     (unreachable until #279 - the field was │
+│     computed and dropped before the reader) │
 └─────────────────────────────────────────────┘
     │
     ▼

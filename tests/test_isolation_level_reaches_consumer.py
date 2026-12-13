@@ -23,22 +23,62 @@ import pytest
 
 from src.models.risk_classifier import RiskClassifier
 
-# Fields the classifier computes for a consumer to read off the result. Adding a
-# field to llm_classifier's return without adding it here is the bug this file
-# exists to catch, in either direction.
-HANDED_OFF = [
-    "is_personal_distress",
-    "is_practical_technique",
-    "distress_level",
-    "distress_present",
-    "isolation_level",
-    "isolation_detected",
-]
+# Fields the classifier computes for a consumer to read off the result.
+#
+# DERIVED from `_validate_classification`'s own return, not hand-listed. A
+# hand-written list catches the removal of a field someone remembered to name and
+# misses the next one added and forgotten - which is precisely how #279 happened,
+# so a hand-written list would have been the same mistake in test form.
+#
+# These four are accounted for elsewhere and are not part of the hand-off:
+# `domain` and `emotional_intensity` are the result's own primary fields and may
+# be overridden by the routing steps; `confidence` is copied under the name
+# `llm_confidence`; `classification_method` describes the call, not the message.
+NOT_HANDED_OFF = {"domain", "emotional_intensity", "confidence", "classification_method"}
+
+
+def _handed_off_fields():
+    """The keys `_validate_classification` returns that a consumer should see.
+
+    Parsed from its `return {...}` with `ast`, not matched with a regex - the
+    method also builds a keyword map, and a regex for `"key":` picks up those
+    sixteen domain words too.
+    """
+    import ast
+    import inspect
+    import textwrap
+
+    from src.models.llm_classifier import LLMClassifier
+
+    tree = ast.parse(textwrap.dedent(inspect.getsource(LLMClassifier._validate_classification)))
+    returns = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Return) and isinstance(node.value, ast.Dict)
+    ]
+    assert returns, "no dict return found - rewrite this helper, do not delete it"
+    keys = {
+        key.value
+        for node in returns
+        for key in node.value.keys
+        if isinstance(key, ast.Constant) and isinstance(key.value, str)
+    }
+    assert keys, "could not read the classifier's return keys - rewrite this helper"
+    return sorted(keys - NOT_HANDED_OFF)
 
 
 @pytest.fixture
 def classifier():
-    return RiskClassifier()
+    """Second pass patched off: this file is structural and must not need Ollama.
+
+    `risk_classifier` calls `crisis_second_pass` for real, so without this the
+    tests reach the server - they passed either way, but a structural test that
+    quietly needs a model is the kind of thing that only shows up on someone
+    else's machine.
+    """
+    rc = RiskClassifier()
+    with patch.object(rc._llm_classifier, "crisis_second_pass", return_value=False):
+        yield rc
 
 
 def _llm(**over):
@@ -113,7 +153,7 @@ class TestIsolationLevelReachesTheConsumer:
         ):
             result = classifier.classify("I have stopped answering the phone", [])
 
-        missing = [field for field in HANDED_OFF if field not in result]
+        missing = [field for field in _handed_off_fields() if field not in result]
         assert not missing, (
             f"computed by the classifier and never copied into the result: {missing}. "
             "A consumer reading these with .get(field, default) sees the default "

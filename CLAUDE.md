@@ -142,10 +142,10 @@ tests/
 Current counts: **1475 structural tests** collected (1468 pass, 7 expected-fail)
 and 23 conversation-marked tests (20 quality scenarios + 3 safety-guard
 integration). That is the figure from the documented install, `pip install -e
-".[dev]"`. The optional `evals` extra adds 84 more in
+".[dev]"`. The optional `evals` extra adds 91 more in
 `tests/test_restraint_eval.py`, which sits behind
 `pytest.importorskip("inspect_ai")` - so a machine with the eval tooling sees
-1559. **Quote 1475**: it is what CI collects and what a contributor can
+1566. **Quote 1475**: it is what CI collects and what a contributor can
 reproduce. `scripts/check_docs.py` derives it with that file ignored, for exactly
 this reason.
 

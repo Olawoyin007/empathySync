@@ -101,9 +101,13 @@ describing their change, and the same in the release body. Not for bots.
 - Editing `MANIFESTO.md`. It is maintainer-owned and has a CI guard
   (`manifesto-guard`), so this fails the build rather than the review.
 - Editing `scenarios/domains/crisis.yaml`. It is in CODEOWNERS and the branch
-  ruleset now has `require_code_owner_review` **on** (enabled 2026-12-12), so a
-  PR touching it cannot merge without the maintainer's review. That is a review
-  gate rather than a failing job, but it blocks the merge either way.
+  ruleset has `require_code_owner_review` **on** (enabled 2026-12-12), so an
+  outside contributor's PR touching it cannot merge without the maintainer's
+  review. Note the ruleset also carries `bypass_actors` for the repository-owner
+  role, so the maintainer's own account - which is the account an agent acts
+  through - can merge it regardless. Treat it as the maintainer's file on your
+  own judgement, not because something will stop you, and say in the PR that you
+  touched it.
 
 ## Scope
 
