@@ -41,6 +41,16 @@ All notable changes to empathySync are documented here.
   where there are two, in two different files, which is part of why half of it
   could sit dead.
 
+- **`validate-description` could fail on a dependabot PR as soon as a human
+  touched it.** The exclusion tested `github.actor`, which is whoever triggered
+  the event rather than whoever opened the pull request, and the workflow fires on
+  `edited` and `synchronize` as well as `opened`. So editing a dependabot PR's
+  body, or pushing to its branch, made the actor a human, ran the check, and
+  failed it against a body dependabot never writes a `## Summary` into - verified
+  on #271, which has neither heading. Harmless while the check was advisory, and a
+  merge blocker the moment it is made required. Now tests
+  `github.event.pull_request.user.login`.
+
 ### Changed
 
 - **`MANIFESTO.md` states one measure, and keeps the clause that makes

@@ -6,7 +6,13 @@ on:
 
 jobs:
   validate-description:
-    if: github.actor != 'dependabot[bot]'
+    # Who OPENED the pull request, not who triggered this event. `github.actor`
+    # is the latter, and this workflow fires on `edited` and `synchronize` too -
+    # so a human editing a dependabot PR's body, or pushing to its branch, made
+    # the actor a human, ran the step, and failed the check on a body dependabot
+    # never writes a `## Summary` into. Harmless while the check was advisory; a
+    # merge blocker the moment it becomes required.
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     steps:
       - name: Check PR description
