@@ -158,11 +158,15 @@ def derive_unit_tests():
     """Structural tests from the DOCUMENTED install, so the figure is reproducible.
 
     `tests/test_restraint_eval.py` sits behind `pytest.importorskip("inspect_ai")`
-    and only collects when the optional `evals` extra is installed - 84 tests that
+    and only collects when the optional `evals` extra is installed - 91 tests that
     a contributor following `pip install -e ".[dev]"` never sees. Counting them
     produced a documented figure that CI could not reproduce and that nobody
     without the extra could verify, which is precisely the drift this script
     exists to stop. It is ignored here so the count is the same everywhere.
+
+    That 91 is the one figure in this file nothing checks, because the file it
+    counts is the file this function ignores. It said 84 until 2026-12-14. If it
+    matters enough to be wrong again, derive it rather than correcting it.
     """
     result = subprocess.run(
         [
