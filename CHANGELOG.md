@@ -4,6 +4,43 @@ All notable changes to empathySync are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Isolation detection's LLM half was unreachable** (#279). `llm_classifier`
+  computed `isolation_level`, validated it against a whitelist and returned it;
+  `risk_classifier` copied five sibling fields out of `llm_result` into its own
+  result and dropped that one. So `ConversationSession`'s
+  `last_risk_assessment.get("isolation_level", "none")` always took the default,
+  the `if isolation_level in ("active", "passive")` branch never ran, and
+  connection steering could only ever be triggered by the keyword fast-path - the
+  half whose own comment says it runs "before LLM call" precisely because the LLM
+  half was meant to catch "cases keyword fast-path missed".
+
+  That is the half that matters for the harder cases. The keyword path catches
+  someone who says "I have no one"; the LLM path was there for someone who conveys
+  it without the phrase, which is the same oblique class that defeats the crisis
+  second pass (#251).
+
+  **Third instance of this project's signature failure**, after the voice guard
+  (#177) and the trigger exceptions (#267): a layer that is documented, drawn as a
+  box in `docs/architecture.md`, and does nothing. None of the three was caught by
+  a test, because every test asked whether the producer produced rather than
+  whether the consumer could see it. So the regression test is written from the
+  consumer's side, and its last case is a negative invariant over the whole
+  hand-off. That invariant **derives** the expected field set by parsing
+  `_validate_classification`'s own `return {...}` with `ast`, rather than naming
+  the fields in a list: a hand-written list catches the removal of a field
+  someone remembered and misses the next one added and forgotten, which is
+  exactly how this happened, so the list would have been the same mistake in test
+  form. Verified by adding a key to the classifier's return and watching it fail.
+  Five tests, all five fail without the fix.
+
+  `docs/architecture.md`'s step 3c now says which half runs where - keyword
+  fast-path before the reply, LLM half after it, read off
+  `last_risk_assessment` on the following turn - because the box drew one step
+  where there are two, in two different files, which is part of why half of it
+  could sit dead.
+
 ### Changed
 
 - **`MANIFESTO.md` states one measure, and keeps the clause that makes
