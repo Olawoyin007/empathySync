@@ -818,7 +818,7 @@ empathySync/
 │
 ├── data/                        # Local user data (JSON/SQLite)
 ├── logs/                        # Application logs
-├── tests/                       # Pytest test suite (1475 unit + 23 conversation-marked)
+├── tests/                       # Pytest test suite (1399 unit + 23 conversation-marked)
 └── docs/                        # Documentation
 ```
 

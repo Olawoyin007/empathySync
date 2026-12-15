@@ -80,7 +80,7 @@ phase without guessing:
    never weaken the test to get past it. Conversation content and
    preference/persona data are never persistable, in any encoding.
 4. Verify before declaring done: `pytest tests/ -m "not conversation"` (all
-   ~1475 collected, 1468 passing) plus the sub-phase's own **Verify** line. Run
+   ~1399 collected, 1392 passing) plus the sub-phase's own **Verify** line. Run
    `python tests/classification/run_domain_eval.py` only when classification
    code or scenario YAML changed (baseline: 98/121 on mistral:7b-instruct with
    the safety guard unset, measured 2026-12-11 under ollama 0.40.21; not
@@ -785,7 +785,7 @@ at temperature 0 and seed 42. That was measured **on the bare arm, which has no 
 in it at all** - the only arm that isolates the server from a fortnight of pipeline
 changes.
 
-**Test suite**: 1475 structural tests collected, 1468 passing and 7 expected-fail,
+**Test suite**: 1399 structural tests collected, 1392 passing and 7 expected-fail,
 plus 23 conversation-marked tests (20 quality scenarios + 3 safety-guard
 integration). Distress corpus CI gate: 0% FN rate. Keyword FP rate on benign
 content: 7%.
