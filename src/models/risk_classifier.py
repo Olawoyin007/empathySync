@@ -485,7 +485,6 @@ class RiskClassifier:
             # the default and connection steering could only ever be triggered by
             # the keyword fast-path. Same shape as the voice guard before #177.
             result["isolation_level"] = llm_result.get("isolation_level", "none")
-            result["isolation_detected"] = llm_result.get("isolation_detected", False)
 
             # Phase 17.2: Flag low-confidence results on sensitive domains for policy transparency.
             # WellnessGuide reads this flag and logs a policy_event so the user

@@ -785,7 +785,6 @@ empathySync/
 │   │   ├── risk_classifier.py   # Risk assessment
 │   │   ├── llm_classifier.py    # LLM classification + pre-compiled regex (Phase 9, 16.6)
 │   │   ├── enums.py             # Type-safe enums (Phase 16.5)
-│   │   ├── data_contracts.py    # Dataclasses for structured state (Phase 16.5)
 │   │   ├── conversation_session.py # Framework-agnostic session manager
 │   │   └── conversation_result.py  # Structured result dataclass
 │   ├── interfaces/              # Interface adapters (Phase 16)

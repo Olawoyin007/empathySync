@@ -91,7 +91,6 @@ def _llm(**over):
         "distress_level": "none",
         "distress_present": False,
         "isolation_level": "none",
-        "isolation_detected": False,
         "classification_method": "llm",
     }
     base.update(over)
@@ -105,7 +104,7 @@ class TestIsolationLevelReachesTheConsumer:
         with patch.object(
             classifier._llm_classifier,
             "classify",
-            return_value=_llm(isolation_level=level, isolation_detected=True),
+            return_value=_llm(isolation_level=level),
         ):
             result = classifier.classify("there is no one I can call about this", [])
 
@@ -114,7 +113,6 @@ class TestIsolationLevelReachesTheConsumer:
             "ConversationSession's .get(..., 'none') takes the default and "
             "connection steering can never be triggered by the LLM path (#279)"
         )
-        assert result.get("isolation_detected") is True
 
     def test_the_consumers_branch_is_reachable(self, classifier):
         """Written as the consumer reads it, not as the producer writes it.
@@ -126,7 +124,7 @@ class TestIsolationLevelReachesTheConsumer:
         with patch.object(
             classifier._llm_classifier,
             "classify",
-            return_value=_llm(isolation_level="active", isolation_detected=True),
+            return_value=_llm(isolation_level="active"),
         ):
             result = classifier.classify("everyone has drifted off", [])
 
@@ -138,7 +136,6 @@ class TestIsolationLevelReachesTheConsumer:
             result = classifier.classify("what time does the post office shut", [])
 
         assert result.get("isolation_level", "none") == "none"
-        assert result.get("isolation_detected") is False
 
     def test_every_handed_off_field_arrives(self, classifier):
         """The negative invariant, over the whole hand-off.
@@ -149,7 +146,7 @@ class TestIsolationLevelReachesTheConsumer:
         with patch.object(
             classifier._llm_classifier,
             "classify",
-            return_value=_llm(isolation_level="passive", isolation_detected=True),
+            return_value=_llm(isolation_level="passive"),
         ):
             result = classifier.classify("I have stopped answering the phone", [])
 

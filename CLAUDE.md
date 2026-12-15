@@ -120,7 +120,6 @@ tests/
 ├── test_write_gate.py              # Write gate state transitions
 ├── test_trusted_network.py         # Person management, reach-outs, templates
 ├── test_helpers.py                 # Logging, environment validation
-├── test_data_contracts.py          # RiskAssessment, LLMClassification
 ├── test_conversation_session.py    # ConversationSession orchestration
 ├── test_validate_scenarios.py      # YAML schema validation
 ├── test_restraint_memory.py        # Negative invariant: persisted fields ⊆ allowlist

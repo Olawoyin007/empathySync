@@ -4,6 +4,26 @@ All notable changes to empathySync are documented here.
 
 ## [Unreleased]
 
+### Removed
+
+- **Two contracts nothing read** (closes #284, @FTFaruque). Same shape as #279,
+  caught before it mattered: computed, carried, never read.
+  - The classifier's `isolation_detected` flag. `_validate_classification` and
+    both fast paths returned it and `risk_classifier` copied it, but nothing
+    read it; `isolation_level != "none"` already carries the same fact. Not to
+    be confused with `ai_wellness_guide`'s `prepared.isolation_detected`, a
+    different signal set from the user's own history and read at two places,
+    which is untouched. The negative invariant in
+    `tests/test_isolation_level_reaches_consumer.py` needed no change: it
+    derives its field set from the classifier's own return, so dropping the
+    key from the producer drops it from the check.
+  - `src/models/data_contracts.py` and `tests/test_data_contracts.py`. The
+    dataclasses duplicated the classifier's fields and validation, and no code
+    in `src/` imported them, so the suite exercised a contract the pipeline did
+    not use. `_validate_classification` is now the single definition. The
+    planned locale-detection phase (19.1) in `ROADMAP.md` pointed at the
+    deleted class and is re-pointed at the classifier's return.
+
 ### Fixed
 
 - **Isolation detection's LLM half was unreachable** (#279). `llm_classifier`
