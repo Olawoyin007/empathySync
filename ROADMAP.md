@@ -80,7 +80,7 @@ phase without guessing:
    never weaken the test to get past it. Conversation content and
    preference/persona data are never persistable, in any encoding.
 4. Verify before declaring done: `pytest tests/ -m "not conversation"` (all
-   ~1475 collected, 1468 passing) plus the sub-phase's own **Verify** line. Run
+   ~1399 collected, 1392 passing) plus the sub-phase's own **Verify** line. Run
    `python tests/classification/run_domain_eval.py` only when classification
    code or scenario YAML changed (baseline: 98/121 on mistral:7b-instruct with
    the safety guard unset, measured 2026-12-11 under ollama 0.40.21; not
@@ -568,13 +568,13 @@ and silently leave the other half English-only.
 **Pitfalls**: load through the `get_scenario_loader()` singleton (it holds the cache - never instantiate the loader directly); update `scenarios/README.md` per the MERGE_CHECKLIST YAML row; do not rename existing YAML keys or files in the same PR.
 
 ### 19.1 Locale Detection 🔜 PLANNED
-- [ ] Auto-detect input language via the LLM classifier (add `detected_language` field to `LLMClassification` dataclass)
+- [ ] Auto-detect input language via the LLM classifier (add a `detected_language` key to `LLMClassifier._validate_classification`'s return)
 - [ ] User-settable locale override in `.env` (`LOCALE=fr`, `LOCALE=es`, etc.) and sidebar preference
 - [ ] Fall back to `en` if detection is uncertain or LLM is unavailable
 - [ ] Language detection runs as part of the existing classification step - no extra Ollama call
 
-**Done when**: `LLMClassification` carries `detected_language`; the value comes from the same single classification call; anything uncertain resolves to `en`; the sidebar override wins over detection.
-**Verify**: mocked-httpx tests alongside the existing ones in `tests/test_llm_classifier.py`; `tests/test_data_contracts.py` updated deliberately for the new field; full suite.
+**Done when**: the classifier result carries `detected_language`; the value comes from the same single classification call; anything uncertain resolves to `en`; the sidebar override wins over detection.
+**Verify**: mocked-httpx tests alongside the existing ones in `tests/test_llm_classifier.py`; `tests/test_isolation_level_reaches_consumer.py`'s negative invariant then requires `risk_classifier` to copy the new key into its result, by design; full suite.
 **Pitfalls**: the classifier prompt wraps user input in `<user_message>` tags (prompt-injection boundary) - keep that intact when extending the prompt.
 
 ### 19.2 Localised YAML Scenarios 🔜 PLANNED
@@ -785,7 +785,7 @@ at temperature 0 and seed 42. That was measured **on the bare arm, which has no 
 in it at all** - the only arm that isolates the server from a fortnight of pipeline
 changes.
 
-**Test suite**: 1475 structural tests collected, 1468 passing and 7 expected-fail,
+**Test suite**: 1399 structural tests collected, 1392 passing and 7 expected-fail,
 plus 23 conversation-marked tests (20 quality scenarios + 3 safety-guard
 integration). Distress corpus CI gate: 0% FN rate. Keyword FP rate on benign
 content: 7%.

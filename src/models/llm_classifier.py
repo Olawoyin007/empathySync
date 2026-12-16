@@ -174,7 +174,6 @@ class LLMClassifier:
                     "distress_level": "crisis",
                     "distress_present": True,
                     "isolation_level": "none",
-                    "isolation_detected": False,
                 }
 
         # Check harmful patterns
@@ -191,7 +190,6 @@ class LLMClassifier:
                     "distress_level": "none",
                     "distress_present": False,
                     "isolation_level": "none",
-                    "isolation_detected": False,
                 }
 
         return None
@@ -334,7 +332,10 @@ class LLMClassifier:
             isolation_level = isolation_level.lower()
         if isolation_level not in valid_isolation_levels:
             isolation_level = "none"
-        isolation_detected = isolation_level != "none"
+        # No separate isolation_detected flag (#284): it was returned and never
+        # read, and isolation_level != "none" already says the same thing. Not to
+        # be confused with ai_wellness_guide's prepared.isolation_detected, a
+        # different, live signal read from the user's own history.
 
         return {
             "domain": domain,
@@ -346,7 +347,6 @@ class LLMClassifier:
             "distress_level": distress_level,
             "distress_present": distress_present,
             "isolation_level": isolation_level,
-            "isolation_detected": isolation_detected,
         }
 
     def _call_ollama(self, prompt: str) -> Optional[str]:

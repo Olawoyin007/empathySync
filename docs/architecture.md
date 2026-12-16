@@ -785,7 +785,6 @@ empathySync/
 │   │   ├── risk_classifier.py   # Risk assessment
 │   │   ├── llm_classifier.py    # LLM classification + pre-compiled regex (Phase 9, 16.6)
 │   │   ├── enums.py             # Type-safe enums (Phase 16.5)
-│   │   ├── data_contracts.py    # Dataclasses for structured state (Phase 16.5)
 │   │   ├── conversation_session.py # Framework-agnostic session manager
 │   │   └── conversation_result.py  # Structured result dataclass
 │   ├── interfaces/              # Interface adapters (Phase 16)
@@ -819,7 +818,7 @@ empathySync/
 │
 ├── data/                        # Local user data (JSON/SQLite)
 ├── logs/                        # Application logs
-├── tests/                       # Pytest test suite (1475 unit + 23 conversation-marked)
+├── tests/                       # Pytest test suite (1399 unit + 23 conversation-marked)
 └── docs/                        # Documentation
 ```
 
